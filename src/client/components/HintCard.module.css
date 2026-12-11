@@ -43,7 +43,7 @@
 }
 
 .title {
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   font-weight: 600;
   line-height: 16px;
   color: var(--dsw-alias-label-primary);
@@ -51,7 +51,7 @@
 }
 
 .detail {
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 15px;
   color: var(--dsw-alias-label-tertiary);
 }
@@ -116,26 +116,26 @@
 
 /* ---- 深色 tooltip 底：边框与层级改用半透明白，正文提亮；变体色在深底上再提一档 ---- */
 .tip {
-  border-color: rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
+  border-color: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 14%, transparent);
+  background: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 6%, transparent);
 }
 
 .tip .icon {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.12);
+  color: var(--dsw-static-neutral-bluish-00);
+  background: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 12%, transparent);
 }
 
 .tip .title {
-  color: rgba(255, 255, 255, 0.95);
+  color: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 95%, transparent);
 }
 
 .tip .detail {
-  color: rgba(255, 255, 255, 0.62);
+  color: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 62%, transparent);
 }
 
 .tip .key {
   background: var(--dsw-alias-tooltip-key-bg);
-  color: rgba(255, 255, 255, 0.85);
+  color: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 85%, transparent);
 }
 
 .tip.plan {

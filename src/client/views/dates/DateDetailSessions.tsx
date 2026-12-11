@@ -113,7 +113,7 @@ export function DateDetailSessions({
                           {isExpanded ? '−' : '+'}
                         </button>
                       ) : (
-                        <span style={{ display: 'inline-block', width: 16, marginRight: 6 }} aria-hidden />
+                        <span className={shared.rowSpacer} aria-hidden />
                       )}
                       <span>
                         {mainTitle} <span className={shared.sub}>· {shortId(g.main.id)}</span>

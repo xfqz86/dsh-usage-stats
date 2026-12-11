@@ -134,15 +134,15 @@ export function OverviewTab({
           <div className={css.deepseekDetails}>
             {deepseek.balances.flatMap((b: DeepSeekBalanceInfo) => [
               <div className={css.deepseekDetailRow} key={`${b.currency}-granted`}>
-                <span className={css.deepseekDetailLabel} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                  <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--dsw-alias-label-tertiary)', opacity: 0.6, display: 'inline-block', flexShrink: 0 }} />
+                <span className={css.deepseekDetailLabel}>
+                  <span className={css.detailDot} />
                   {singleCurrency ? t('deepseek.grantedBalance') : `${b.currency} ${t('deepseek.grantedBalance')}`}
                 </span>
                 <span className={css.deepseekDetailValue}>{b.grantedBalance}</span>
               </div>,
               <div className={css.deepseekDetailRow} key={`${b.currency}-topped`}>
-                <span className={css.deepseekDetailLabel} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                  <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#3fb57a', display: 'inline-block', flexShrink: 0 }} />
+                <span className={css.deepseekDetailLabel}>
+                  <span className={`${css.detailDot} ${css.detailDotOn}`} />
                   {singleCurrency ? t('deepseek.toppedUpBalance') : `${b.currency} ${t('deepseek.toppedUpBalance')}`}
                 </span>
                 <span className={css.deepseekDetailValue}>{b.toppedUpBalance}</span>
@@ -414,16 +414,7 @@ export function OverviewTab({
               <div className={shared.sectionHead}>
                 <span className={shared.sectionLabel}>{t('zai.title')}</span>
                 {zai?.plan && zai.status === 'ok' && (
-                  <span
-                    style={{
-                      fontSize: 10,
-                      color: 'var(--dsw-alias-label-tertiary)',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      maxWidth: 120,
-                    }}
-                  >
+                  <span className={css.goPlanName}>
                     {zai.plan}
                   </span>
                 )}

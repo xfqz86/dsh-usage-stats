@@ -1,5 +1,5 @@
 /* 会话 ID 徽标（SessionIdBadge）：会话标题右侧工具区的等宽徽标与悬停复制按钮。
-   颜色一律设计 token（含浅色回退）；复制按钮平时透明浮层不占布局，hover /
+   颜色一律设计 token；复制按钮平时透明浮层不占布局，hover /
    聚焦 / 复制反馈期间浮现在徽标尾部，显隐不改变组件宽度。 */
 
 .identity {
@@ -20,17 +20,17 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--dsw-alias-label-tertiary, #8a8a8a);
+  color: var(--dsw-alias-label-tertiary);
   font-family: var(--ds-font-family-code);
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 28px;
   white-space: nowrap;
 }
 
 .identity:hover .badge,
 .identity:focus-within .badge {
-  background: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, 0.06));
-  color: var(--dsw-alias-label-secondary, #61666b);
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-secondary);
 }
 
 /* 内层文本承担省略（外层是 flex 容器，直接放文本节点省略会失效）。 */
@@ -50,8 +50,8 @@
 .identity:hover .badgeText,
 .identity:focus-within .badgeText,
 .badge:has(.copyButtonVisible) .badgeText {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 38px), transparent calc(100% - 24px));
-  mask-image: linear-gradient(to right, #000 calc(100% - 38px), transparent calc(100% - 24px));
+  -webkit-mask-image: linear-gradient(to right, var(--dsw-static-neutral-bluish-1000) calc(100% - 38px), transparent calc(100% - 24px));
+  mask-image: linear-gradient(to right, var(--dsw-static-neutral-bluish-1000) calc(100% - 38px), transparent calc(100% - 24px));
 }
 
 .iconButton {
@@ -65,14 +65,14 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--dsw-alias-label-tertiary, #8a8a8a);
+  color: var(--dsw-alias-label-tertiary);
   cursor: pointer;
 }
 
 .iconButton:hover,
 .iconButton:focus-visible {
-  background: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, 0.06));
-  color: var(--dsw-alias-label-secondary, #61666b);
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-secondary);
 }
 
 /*
@@ -102,6 +102,6 @@
 /* 浮在徽标底色之上，hover 加深一档以示反馈。 */
 .copyButton:hover,
 .copyButton:focus-visible {
-  background: var(--dsw-alias-interactive-bg-hover-accent, rgba(38, 49, 72, 0.14));
-  color: var(--dsw-alias-label-secondary, #61666b);
+  background: var(--dsw-alias-interactive-bg-hover-accent);
+  color: var(--dsw-alias-label-secondary);
 }

@@ -12,10 +12,10 @@
   gap: 6px;
   padding: 6px 12px;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm);
   background: transparent;
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
@@ -51,7 +51,7 @@
 .prefGroup {
   overflow: hidden;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 12px;
+  border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-layer-2);
   box-shadow: var(--dsw-shadow-lv1);
 }
@@ -80,7 +80,7 @@
 }
 
 .prefGroupTitle {
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   font-weight: 600;
   line-height: 16px;
   color: var(--dsw-alias-label-primary);
@@ -89,7 +89,7 @@
 
 .prefGroupCount {
   margin-left: auto;
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 14px;
   color: var(--dsw-alias-label-tertiary);
   background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 14%, transparent);
@@ -127,13 +127,13 @@
 }
 
 .settingTitle {
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 18px;
   color: var(--dsw-alias-label-primary);
 }
 
 .settingDesc {
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-tertiary);
 }
@@ -186,7 +186,7 @@
   margin-top: 4px;
   padding-top: 8px;
   border-top: 1px solid var(--dsw-alias-border-l1);
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-tertiary);
   font-variant-numeric: tabular-nums;

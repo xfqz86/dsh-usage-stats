@@ -13,7 +13,7 @@
 
 /* 空态：没有规则时的说明，与其他分组说明文字同一形态 */
 .empty {
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-tertiary);
 }
@@ -40,7 +40,7 @@
 
 /* 侧标签「来源 / 算到」：与抓取间隔的单位文字同一层级 */
 .ruleTag {
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-tertiary);
   white-space: nowrap;
@@ -51,10 +51,10 @@
   min-width: 0;
   padding: 4px 8px;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-bg-layer-2);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-primary);
 }
@@ -83,7 +83,7 @@
   margin-left: auto;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm);
   background: transparent;
   color: var(--dsw-alias-label-tertiary);
   cursor: pointer;
@@ -98,7 +98,7 @@
 
 /* 行内提示：四项没填齐、来源重复 */
 .ruleHint {
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-tertiary);
 }
@@ -115,10 +115,10 @@
   gap: 6px;
   padding: 6px 12px;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm);
   background: transparent;
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-primary);
   cursor: pointer;

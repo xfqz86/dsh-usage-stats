@@ -7,6 +7,30 @@
   min-width: 0;
 }
 
+/* 无数据空态：居中横排占满饼图区 */
+.rootEmpty {
+  justify-content: center;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: var(--dsw-font-xxs-12-font-size);
+}
+
+/* 图例区外层：标题 + 横排区纵向堆叠 */
+.panelCol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* 「占比」分区小标题，与图表卡标题同档 */
+.shareTitle {
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  font-weight: 500;
+  color: var(--dsw-alias-label-caption);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 .svgWrap {
   position: relative;
   flex: none;
@@ -46,7 +70,7 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 14px;
   color: var(--dsw-alias-label-secondary);
 }
@@ -84,9 +108,9 @@
   pointer-events: none;
   background: var(--dsw-alias-bg-layer-2);
   border: 1px solid var(--dsw-alias-border-l1);
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm);
   padding: 6px 8px;
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-primary);
   box-shadow: var(--dsw-shadow-lv2);
@@ -97,7 +121,7 @@
 
 .tipTitle {
   font-weight: 600;
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-primary);
   overflow: hidden;
@@ -106,7 +130,7 @@
 }
 
 .tipMeta {
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 14px;
   color: var(--dsw-alias-label-tertiary);
 }

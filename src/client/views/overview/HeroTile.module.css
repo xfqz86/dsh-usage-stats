@@ -16,7 +16,7 @@
 }
 
 .heroLabel {
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-tertiary);
   white-space: nowrap;
@@ -24,7 +24,7 @@
 
 .heroSide {
   margin-left: auto;
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-tertiary);
   font-variant-numeric: tabular-nums;
@@ -60,7 +60,7 @@
 }
 
 .heroHitRate {
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-tertiary);
   font-variant-numeric: tabular-nums;
@@ -68,7 +68,7 @@
 }
 
 .heroCallsRight {
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-tertiary);
   font-variant-numeric: tabular-nums;
@@ -100,15 +100,15 @@
 }
 
 .heroBarCache {
-  background: var(--dsw-alias-state-warn-primary, #f5a623);
+  background: var(--dsw-alias-state-warn-primary);
   border-radius: 3px 0 0 3px;
 }
 
 .heroBarInput {
-  background: var(--dsw-alias-brand-primary, #4d6bfe);
+  background: var(--dsw-alias-brand-primary);
 }
 
 .heroBarOutput {
-  background: var(--dsw-alias-state-success-primary, #34c759);
+  background: var(--dsw-alias-state-success-primary);
   border-radius: 0 3px 3px 0;
 }

@@ -51,11 +51,11 @@ interface ZaiWindowEntry {
 }
 
 // ---- 额度 tooltip 卡片共用样式与渲染助手，Go、Z.ai 与 DeepSeek 三处共用同一设计语言 ----
-/** 额度档位 → 进度条 / 百分比颜色，与概览磁贴 goFill* 同 token，fallback 与芯片预警色一致。 */
+/** 额度档位 → 进度条 / 百分比颜色，与概览磁贴 goFill* 同 token。 */
 const TIP_LEVEL_COLOR: Record<'ok' | 'warn' | 'over', string> = {
-  ok: 'var(--dsw-alias-state-success-primary, #34c759)',
-  warn: 'var(--dsw-alias-state-warn-primary, #f5a623)',
-  over: 'var(--dsw-alias-state-error-primary, #e5484d)',
+  ok: 'var(--dsw-alias-state-success-primary)',
+  warn: 'var(--dsw-alias-state-warn-primary)',
+  over: 'var(--dsw-alias-state-error-primary)',
 };
 
 /** 余额气泡是否进入正常态：查询成功、接口可用且至少一项币种明细。 */
@@ -250,7 +250,7 @@ export function UsageStatsFooter({ wide, t }: UsageStatsFooterProps) {
               </div>
               <div className={shared.tipDivider} />
               <div className={shared.tipRows}>
-                <BalanceTipRow dot="rgba(255,255,255,0.45)" label={t('deepseek.grantedBalance')} amount={b.grantedBalance} />
+                <BalanceTipRow dot="color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 45%, transparent)" label={t('deepseek.grantedBalance')} amount={b.grantedBalance} />
                 <BalanceTipRow dot="#3fb57a" label={t('deepseek.toppedUpBalance')} amount={b.toppedUpBalance} />
               </div>
             </div>
@@ -352,7 +352,7 @@ export function UsageStatsFooter({ wide, t }: UsageStatsFooterProps) {
               </div>
               <div className={shared.tipDivider} />
               <div className={shared.tipRows}>
-                <BalanceTipRow dot="rgba(255,255,255,0.45)" label={t('deepseek.grantedBalance')} amount={b.grantedBalance} />
+                <BalanceTipRow dot="color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 45%, transparent)" label={t('deepseek.grantedBalance')} amount={b.grantedBalance} />
                 <BalanceTipRow dot="#3fb57a" label={t('deepseek.toppedUpBalance')} amount={b.toppedUpBalance} />
               </div>
             </div>
