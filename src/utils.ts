@@ -8,7 +8,7 @@
  * harness 包（会破坏另一端 bundle；import type 构建时剥离）。聚合与账本、日志发现、
  * 客户端图表几何仍留在各自模块。
  */
-import type { ModelRedirect, GoWindow, UsageSettings, UsageAgg } from './types.ts';
+import type { ModelRedirect, GoWindow, SessionSoundChannel, SessionSoundEvent, SessionSoundName, UsageSettings, UsageAgg } from './types.ts';
 
 /** 时间戳对应的本地零点，避免 UTC 漂移，host 折叠与会话图共用同一套日划分。 */
 export function startOfDay(timeMs: number): number {
@@ -202,6 +202,97 @@ export const SESSION_SOUND_VOLUME_MIN = 0;
 export const SESSION_SOUND_VOLUME_MAX = 200;
 /** 会话声音音量默认值（百分比）。 */
 export const SESSION_SOUND_VOLUME_DEFAULT = 100;
+/** 一个场景可选的全部声音（内置合成音 + 静音 + 本地文件），偏好里只认这些取值。 */
+export const SESSION_SOUND_NAMES: readonly SessionSoundName[] = ['ding', 'chime', 'bell', 'complete', 'success', 'none', 'local'];
+/** 主 Agent 六类场景的默认音色（风铃待完成、叮咚待介入、铃铛报失败）。 */
+export const SESSION_SOUND_DEFAULTS: Readonly<Record<SessionSoundEvent, SessionSoundName>> = {
+  completion: 'chime',
+  approval: 'ding',
+  question: 'ding',
+  planReview: 'ding',
+  goalBlocked: 'ding',
+  failure: 'bell',
+};
+/** 子代理通道六类场景默认全部静音：并行委派时不吵，想听再逐个打开。 */
+export const SUBAGENT_SOUND_DEFAULTS: Readonly<Record<SessionSoundEvent, SessionSoundName>> = {
+  completion: 'none',
+  approval: 'none',
+  question: 'none',
+  planReview: 'none',
+  goalBlocked: 'none',
+  failure: 'none',
+};
+
+/** 十二个音量字段（主 / 子代理由六类场景）：写入前统一夹到 0..200。 */
+export const SESSION_SOUND_VOLUME_FIELDS: readonly (keyof UsageSettings)[] = [
+  'sessionSoundCompletionVolume',
+  'sessionSoundApprovalVolume',
+  'sessionSoundQuestionVolume',
+  'sessionSoundPlanReviewVolume',
+  'sessionSoundGoalBlockedVolume',
+  'sessionSoundFailureVolume',
+  'subagentSoundCompletionVolume',
+  'subagentSoundApprovalVolume',
+  'subagentSoundQuestionVolume',
+  'subagentSoundPlanReviewVolume',
+  'subagentSoundGoalBlockedVolume',
+  'subagentSoundFailureVolume',
+];
+
+/**
+ * 主 / 子代理两个通道的字段表：场景 → 声音字段与音量字段。
+ * 十二组配置在 schema、默认值、设置页与播放端都按这张表对齐（test/pure.mjs 断言字段存在）。
+ */
+export const SOUND_SETTING_FIELDS: Readonly<Record<SessionSoundChannel, Readonly<Record<SessionSoundEvent, {
+  readonly sound: keyof UsageSettings
+  readonly volume: keyof UsageSettings
+}>>>> = {
+  main: {
+    completion: { sound: 'sessionSoundCompletionSound', volume: 'sessionSoundCompletionVolume' },
+    approval: { sound: 'sessionSoundApprovalSound', volume: 'sessionSoundApprovalVolume' },
+    question: { sound: 'sessionSoundQuestionSound', volume: 'sessionSoundQuestionVolume' },
+    planReview: { sound: 'sessionSoundPlanReviewSound', volume: 'sessionSoundPlanReviewVolume' },
+    goalBlocked: { sound: 'sessionSoundGoalBlockedSound', volume: 'sessionSoundGoalBlockedVolume' },
+    failure: { sound: 'sessionSoundFailureSound', volume: 'sessionSoundFailureVolume' },
+  },
+  subagent: {
+    completion: { sound: 'subagentSoundCompletionSound', volume: 'subagentSoundCompletionVolume' },
+    approval: { sound: 'subagentSoundApprovalSound', volume: 'subagentSoundApprovalVolume' },
+    question: { sound: 'subagentSoundQuestionSound', volume: 'subagentSoundQuestionVolume' },
+    planReview: { sound: 'subagentSoundPlanReviewSound', volume: 'subagentSoundPlanReviewVolume' },
+    goalBlocked: { sound: 'subagentSoundGoalBlockedSound', volume: 'subagentSoundGoalBlockedVolume' },
+    failure: { sound: 'subagentSoundFailureSound', volume: 'subagentSoundFailureVolume' },
+  },
+};
+
+/**
+ * 读某通道某场景当前的声音与音量：声音经取值校验，音量按有限数兜底。
+ * @param settings - 当前偏好。
+ * @param channel - 主 Agent 或子代理。
+ * @param event - 六类场景之一。
+ */
+export function soundSettingOf(
+  settings: UsageSettings,
+  channel: SessionSoundChannel,
+  event: SessionSoundEvent,
+): { name: SessionSoundName; volume: number } {
+  const fields = SOUND_SETTING_FIELDS[channel][event];
+  const volume = settings[fields.volume];
+  return {
+    name: normalizeSessionSoundName(settings[fields.sound], 'none'),
+    volume: typeof volume === 'number' && Number.isFinite(volume) ? volume : SESSION_SOUND_VOLUME_DEFAULT,
+  };
+}
+
+/**
+ * 音色取值校验：只收 SESSION_SOUND_NAMES 里的值，其余（旧字段、手改文档）回退默认值。
+ * 归一化对象是插件条目的解析值，坏形状不应让整份偏好失效。
+ */
+export function normalizeSessionSoundName(value: unknown, fallback: SessionSoundName): SessionSoundName {
+  return typeof value === 'string' && (SESSION_SOUND_NAMES as readonly string[]).includes(value)
+    ? (value as SessionSoundName)
+    : fallback;
+}
 
 /** 偏好默认值：插件条目未覆盖的字段、取值尚未到达浏览器时都用它。 */
 export const USAGE_SETTINGS_DEFAULTS: UsageSettings = {
@@ -217,7 +308,31 @@ export const USAGE_SETTINGS_DEFAULTS: UsageSettings = {
   showSessionId: true,
   modelSpeedEnabled: true,
   sessionSoundEnabled: true,
-  sessionSoundVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  sessionSoundIgnoreSubagent: false,
+  sessionSoundCompletionSound: SESSION_SOUND_DEFAULTS.completion,
+  sessionSoundCompletionVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  sessionSoundApprovalSound: SESSION_SOUND_DEFAULTS.approval,
+  sessionSoundApprovalVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  sessionSoundQuestionSound: SESSION_SOUND_DEFAULTS.question,
+  sessionSoundQuestionVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  sessionSoundPlanReviewSound: SESSION_SOUND_DEFAULTS.planReview,
+  sessionSoundPlanReviewVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  sessionSoundGoalBlockedSound: SESSION_SOUND_DEFAULTS.goalBlocked,
+  sessionSoundGoalBlockedVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  sessionSoundFailureSound: SESSION_SOUND_DEFAULTS.failure,
+  sessionSoundFailureVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  subagentSoundCompletionSound: SUBAGENT_SOUND_DEFAULTS.completion,
+  subagentSoundCompletionVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  subagentSoundApprovalSound: SUBAGENT_SOUND_DEFAULTS.approval,
+  subagentSoundApprovalVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  subagentSoundQuestionSound: SUBAGENT_SOUND_DEFAULTS.question,
+  subagentSoundQuestionVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  subagentSoundPlanReviewSound: SUBAGENT_SOUND_DEFAULTS.planReview,
+  subagentSoundPlanReviewVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  subagentSoundGoalBlockedSound: SUBAGENT_SOUND_DEFAULTS.goalBlocked,
+  subagentSoundGoalBlockedVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  subagentSoundFailureSound: SUBAGENT_SOUND_DEFAULTS.failure,
+  subagentSoundFailureVolume: SESSION_SOUND_VOLUME_DEFAULT,
   modelRedirects: [],
 };
 
@@ -314,6 +429,8 @@ export function normalizeUsageSettings(raw: Partial<UsageSettings> | null | unde
   const bool = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback);
   const clamped = (v: unknown, clamp: (n: number) => number, fallback: number): number =>
     (typeof v === 'number' && Number.isFinite(v) ? clamp(v) : fallback);
+  const volume = (v: unknown, fallback: number): number => clamped(v, clampSessionSoundVolume, fallback);
+  const sound = (v: unknown, fallback: SessionSoundName): SessionSoundName => normalizeSessionSoundName(v, fallback);
   return {
     goEnabled: bool(src.goEnabled, USAGE_SETTINGS_DEFAULTS.goEnabled),
     showGoInSidebar: bool(src.showGoInSidebar, USAGE_SETTINGS_DEFAULTS.showGoInSidebar),
@@ -327,7 +444,31 @@ export function normalizeUsageSettings(raw: Partial<UsageSettings> | null | unde
     showSessionId: bool(src.showSessionId, USAGE_SETTINGS_DEFAULTS.showSessionId),
     modelSpeedEnabled: bool(src.modelSpeedEnabled, USAGE_SETTINGS_DEFAULTS.modelSpeedEnabled),
     sessionSoundEnabled: bool(src.sessionSoundEnabled, USAGE_SETTINGS_DEFAULTS.sessionSoundEnabled),
-    sessionSoundVolume: clamped(src.sessionSoundVolume, clampSessionSoundVolume, USAGE_SETTINGS_DEFAULTS.sessionSoundVolume),
+    sessionSoundIgnoreSubagent: bool(src.sessionSoundIgnoreSubagent, USAGE_SETTINGS_DEFAULTS.sessionSoundIgnoreSubagent),
+    sessionSoundCompletionSound: sound(src.sessionSoundCompletionSound, USAGE_SETTINGS_DEFAULTS.sessionSoundCompletionSound),
+    sessionSoundCompletionVolume: volume(src.sessionSoundCompletionVolume, USAGE_SETTINGS_DEFAULTS.sessionSoundCompletionVolume),
+    sessionSoundApprovalSound: sound(src.sessionSoundApprovalSound, USAGE_SETTINGS_DEFAULTS.sessionSoundApprovalSound),
+    sessionSoundApprovalVolume: volume(src.sessionSoundApprovalVolume, USAGE_SETTINGS_DEFAULTS.sessionSoundApprovalVolume),
+    sessionSoundQuestionSound: sound(src.sessionSoundQuestionSound, USAGE_SETTINGS_DEFAULTS.sessionSoundQuestionSound),
+    sessionSoundQuestionVolume: volume(src.sessionSoundQuestionVolume, USAGE_SETTINGS_DEFAULTS.sessionSoundQuestionVolume),
+    sessionSoundPlanReviewSound: sound(src.sessionSoundPlanReviewSound, USAGE_SETTINGS_DEFAULTS.sessionSoundPlanReviewSound),
+    sessionSoundPlanReviewVolume: volume(src.sessionSoundPlanReviewVolume, USAGE_SETTINGS_DEFAULTS.sessionSoundPlanReviewVolume),
+    sessionSoundGoalBlockedSound: sound(src.sessionSoundGoalBlockedSound, USAGE_SETTINGS_DEFAULTS.sessionSoundGoalBlockedSound),
+    sessionSoundGoalBlockedVolume: volume(src.sessionSoundGoalBlockedVolume, USAGE_SETTINGS_DEFAULTS.sessionSoundGoalBlockedVolume),
+    sessionSoundFailureSound: sound(src.sessionSoundFailureSound, USAGE_SETTINGS_DEFAULTS.sessionSoundFailureSound),
+    sessionSoundFailureVolume: volume(src.sessionSoundFailureVolume, USAGE_SETTINGS_DEFAULTS.sessionSoundFailureVolume),
+    subagentSoundCompletionSound: sound(src.subagentSoundCompletionSound, USAGE_SETTINGS_DEFAULTS.subagentSoundCompletionSound),
+    subagentSoundCompletionVolume: volume(src.subagentSoundCompletionVolume, USAGE_SETTINGS_DEFAULTS.subagentSoundCompletionVolume),
+    subagentSoundApprovalSound: sound(src.subagentSoundApprovalSound, USAGE_SETTINGS_DEFAULTS.subagentSoundApprovalSound),
+    subagentSoundApprovalVolume: volume(src.subagentSoundApprovalVolume, USAGE_SETTINGS_DEFAULTS.subagentSoundApprovalVolume),
+    subagentSoundQuestionSound: sound(src.subagentSoundQuestionSound, USAGE_SETTINGS_DEFAULTS.subagentSoundQuestionSound),
+    subagentSoundQuestionVolume: volume(src.subagentSoundQuestionVolume, USAGE_SETTINGS_DEFAULTS.subagentSoundQuestionVolume),
+    subagentSoundPlanReviewSound: sound(src.subagentSoundPlanReviewSound, USAGE_SETTINGS_DEFAULTS.subagentSoundPlanReviewSound),
+    subagentSoundPlanReviewVolume: volume(src.subagentSoundPlanReviewVolume, USAGE_SETTINGS_DEFAULTS.subagentSoundPlanReviewVolume),
+    subagentSoundGoalBlockedSound: sound(src.subagentSoundGoalBlockedSound, USAGE_SETTINGS_DEFAULTS.subagentSoundGoalBlockedSound),
+    subagentSoundGoalBlockedVolume: volume(src.subagentSoundGoalBlockedVolume, USAGE_SETTINGS_DEFAULTS.subagentSoundGoalBlockedVolume),
+    subagentSoundFailureSound: sound(src.subagentSoundFailureSound, USAGE_SETTINGS_DEFAULTS.subagentSoundFailureSound),
+    subagentSoundFailureVolume: volume(src.subagentSoundFailureVolume, USAGE_SETTINGS_DEFAULTS.subagentSoundFailureVolume),
     modelRedirects: normalizeModelRedirects(src.modelRedirects),
   };
 }

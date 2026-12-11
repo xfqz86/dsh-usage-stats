@@ -6,7 +6,7 @@ Today's token usage in the sidebar, a panel with daily, per-session and per-mode
 - **Overview**: today and all-time totals, a 26-week daily heatmap, and three quota cards for DeepSeek, OpenCode Go and Z.ai.
 - **Three views**: Dates, Sessions and Models each get a page; Dates and Models have a switchable range from 7 days to all time (365 days by default); subagents fold into their main session.
 - **Two read-outs**: average TTFT and ATPS for the current session in the composer status line, and a one-click session ID badge next to the session title.
-- **Session sounds**: a chime when a session finishes and a different one when it fails, so you can step away and still know; volume adjustable from 0–200%, with a one-click switch and preview.
+- **Session sounds**: separate chimes for completion, approval requests, questions, plan reviews, blocked goals and failures, so you can step away and still know what needs you; pick from five built-in tones, silence or a local audio file per event, with 0–200% volume and separate settings for the main agent and subagents.
 
 Full feature list: [README](https://github.com/xfqz86/dsh-usage-stats).
 
@@ -14,7 +14,7 @@ Full feature list: [README](https://github.com/xfqz86/dsh-usage-stats).
 
 1. Click today's usage at the bottom of the sidebar to open the panel.
 2. Switch tabs: Overview / Dates / Sessions / Models / Settings / About.
-3. Settings holds quota monitoring and fetch intervals, the session ID, model speed and session sound switches (with volume), model statistics redirect, config string export / import, and ledger clear or rebuild.
+3. Settings holds quota monitoring and fetch intervals, the session ID and model speed switches, per-event session sounds (main agent and subagents, tone and volume), model statistics redirect, config string export / import, and ledger clear or rebuild.
 4. About checks for updates, explains data and privacy, and upgrades in place.
 
 ## Quota monitoring

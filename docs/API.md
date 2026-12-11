@@ -181,8 +181,11 @@
   | `goFetchMinutes` / `deepseekFetchMinutes` / `zaiFetchMinutes` | `5` | 抓取间隔，作为对应请求的 `intervalMinutes`，服务端据此调整 TTL |
   | `showSessionId` | `true` | 会话标题右侧 session-id 徽标开关：关闭后 `conversation.session.header.utilities` 的徽标 entry 不渲染 |
   | `modelSpeedEnabled` | `true` | 输入区状态行的模型速度读数开关，门控与口径见 `docs/ARCHITECTURE.md` §7 |
-  | `sessionSoundEnabled` | `true` | 会话声音总开关：会话跑完响一声、失败换一段提示音，机制见 `docs/ARCHITECTURE.md` §8 |
-  | `sessionSoundVolume` | `100` | 会话声音音量百分比，写入时夹成 `0..200` 的整数；`0` 与关闭开关等效 |
+  | `sessionSoundEnabled` | `true` | 会话声音总开关：六类场景按下面的声音与音量播放，机制见 `docs/ARCHITECTURE.md` §8 |
+  | `sessionSoundIgnoreSubagent` | `false` | 子代理通道总静音：打开后子代理六类场景一律不响 |
+  | `sessionSound{Completion,Approval,Question,PlanReview,GoalBlocked,Failure}Sound` | 风铃 / 叮咚 / 叮咚 / 叮咚 / 叮咚 / 铃铛 | 主 Agent 六类场景的声音 |
+  | `sessionSound…Volume` | `100` | 对应场景的音量百分比，写入时夹成 `0..200` 的整数；`0` 与静音等效 |
+  | `subagentSound{…}Sound` / `subagentSound…Volume` | `none` / `100` | 子代理六类场景，字段与语义同主 Agent；默认全部静音 |
   | `modelRedirects` | `[]` | 模型统计重定向规则表，见下 |
 
 - **模型统计重定向**（浏览器端归并，服务端快照与各明细保持原始行）：模型页、日期明细与会话明细的「按模型」
@@ -195,8 +198,11 @@
   （`{op:'set', path:['modelRedirects'], value:[...]}`），`normalizeModelRedirects` 去首尾空白、丢空行、截断到上限；
   自动完成候选由快照 `models` 经 `modelCatalog` 建表，来源侧排除其他行已配过的组合（`unusedRedirectSources`）。
 
+- **声音取值**：声音字段只认 `ding`/`chime`/`bell`/`complete`/`success`/`none`/`local`，
+  其余一律回退该场景默认音（`normalizeSessionSoundName`）；`local` 指向的文件存当前浏览器的
+  IndexedDB，配置文档只记这个选择，换浏览器没有文件时该场景静音。
 - **读取路径**：表单快照 → `normalizeUsageSettings` 字段级校验（布尔只收布尔、间隔与声音音量只收有限数并夹取、
-  规则表按 `normalizeModelRedirects` 清洗）→ 缺字段回退默认值；表单未就绪同样回退默认值。读不到或写不了配置文档
+  声音字段按取值集合校验、规则表按 `normalizeModelRedirects` 清洗）→ 缺字段回退默认值；表单未就绪同样回退默认值。读不到或写不了配置文档
   时，设置页在表格上方挂状态提示卡。
 - **旧版 localStorage 迁移**（key `dsh-usage-stats.settings`，升级后首次挂载一次性）：等表单落定；就绪可写且
   条目尚无用户片段时把与默认值不同的字段写入文档并删除旧键，已有用户片段时只删旧键；服务端设置缺席或只读时

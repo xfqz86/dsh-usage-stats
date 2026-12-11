@@ -1,79 +1,116 @@
 /**
- * 会话声音的事件接线：订阅 Host 转发的会话运行状态与会话错误，按偏好决定是否出声。
+ * 会话声音的事件接线：订阅会话状态与目标投影，把变化按「主 Agent / 子代理」与六类场景派发成提示音。
  *
- * 事件来源是 `ctx.remote.$on` 的 `api-session/status` 与 `api-session/error`（转发事件，
- * 本机回环连接可用）；运行状态只在变化时广播，因此维护一份「见过在跑」的会话集合，
- * 页面打开时已在跑的会话也会在结束时出声。子代理会话不单独响：并行委派时每个子代理
- * 各响一声会盖过主回答。播放端与去重见 sessionSound.ts，机制见 docs/ARCHITECTURE.md §8。
+ * 事件源是 `ctx.uiSession.sessionStatus`（运行状态 + 最高优先级待处理交互）与会话列表里的
+ * `goal` 投影；失败另由 `api-session/error` 转发事件触发。判定逻辑在 soundEvents.ts，
+ * 播放与去重在 sessionSound.ts，机制见 docs/ARCHITECTURE.md §8。
  */
+
+import { soundSettingOf } from '../utils.ts';
 
 import { playSessionSound } from './sessionSound.ts';
 import { usageSettingsView } from './settings.ts';
+import { diffSessionSounds } from './soundEvents.ts';
 
+import type { SessionSoundChannel, SessionSoundEvent } from '../types.ts';
+import type { ObservedSessionSound, ObservedSessions, SoundDecision } from './soundEvents.ts';
 import type { Context as ClientContext } from '@deepseek-ai/cordis';
 import type {} from '@deepseek-ai/dsh-api-remotes/client';
 import type {} from '@deepseek-ai/dsh-api-session-controller/client';
+import type { UiSession } from '@deepseek-ai/dsh-client-ui-session/client';
+import type {} from '@deepseek-ai/dsh-goal/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 
-/** 失败音之后这么久内不再补完成音（毫秒）：一次失败只该响一声。 */
+/** 失败音之后这么久内不再补完成音（毫秒）：一次失败只响一声。 */
 export const SESSION_SOUND_FAILURE_QUIET_MS = 5_000;
 
-/** 会话是不是子代理会话：只看列表行的 `origin`，fork 出来的子会话仍算主会话。 */
-function isSubagentRow(ctx: ClientContext, sessionId: SessionId): boolean {
-  const row = ctx.sessions.list.getSnapshot().byId[sessionId];
-  return row?.origin === 'subagent';
+/**
+ * 本地文件的存储键：主 Agent 直接用场景名，子代理加前缀，两通道各存各的。
+ * @param channel - 主 Agent 或子代理。
+ * @param event - 场景。
+ * @returns IndexedDB 键。
+ */
+export function soundFileKey(channel: SessionSoundChannel, event: SessionSoundEvent): string {
+  return channel === 'main' ? event : `subagent-${event}`;
 }
 
-/** 读到当前偏好里的音量；开关关着或音量为 0 时返回 0（播放端据此静音）。 */
-function soundVolume(): number {
-  const { settings } = usageSettingsView();
-  return settings.sessionSoundEnabled ? settings.sessionSoundVolume : 0;
+/** 组装一次全量观察：会话状态表 + 各会话目标投影。宿主没有 uiSession 服务时只剩目标投影。 */
+function observeSessions(ctx: ClientContext, uiSession: UiSession | undefined): ObservedSessions {
+  const observed = new Map<string, ObservedSessionSound>();
+  if (uiSession === undefined) return observed;
+  const status = uiSession.sessionStatus.getSnapshot();
+  const list = ctx.sessions.list.getSnapshot();
+  for (const [sessionId, row] of status) {
+    const goal = list.projectionsBySession[sessionId]?.values.goal;
+    observed.set(sessionId, {
+      running: row.running === true,
+      pending: row.pendingInteraction?.kind,
+      goalPhase: goal?.goal.phase,
+    });
+  }
+  return observed;
 }
 
 /**
  * 挂上会话声音监听。
- * @param ctx - 浏览器端插件上下文（需要 `ctx.remote` 与 `ctx.sessions`）。
- * @returns 解绑函数：插件卸载或热重载时撤销两个事件订阅与列表订阅。
+ * @param ctx - 浏览器端插件上下文（需要 `remote`、`sessions` 与 `uiSession`）。
+ * @returns 解绑函数：插件卸载或热重载时撤销全部订阅。
  */
 export function attachSessionSound(ctx: ClientContext): () => void {
-  // 「见过在跑」的会话：初始取列表里正在跑的，之后跟随运行状态事件增减。
-  // 只在 true→false 的那一刻出声，页面打开前就结束的会话不会补响。
-  const running = new Set<SessionId>();
-  const rememberRunning = (): void => {
-    const snapshot = ctx.sessions.list.getSnapshot();
-    for (const id of snapshot.ids) {
-      if (snapshot.byId[id]?.running === true) running.add(id);
-    }
-  };
-  rememberRunning();
-  const stopList = ctx.sessions.list.subscribe(rememberRunning);
+  // uiSession 是 UI 层服务：老宿主没有它时整段声音退化为只有失败音，不影响插件其余功能。
+  const uiSession = ctx.get('uiSession') as UiSession | undefined;
+  // 上次观察：首次为全量快照，只记录不发声（刷新页面不补响历史事件）。
+  let observed: ObservedSessions = observeSessions(ctx, uiSession);
   // 刚失败过的会话：失败音之后短时间内结束运行不再补一声完成音。
   const failedAt = new Map<SessionId, number>();
 
-  const offStatus = ctx.remote.$on('api-session/status', (sessionId: SessionId, isRunning: boolean) => {
-    if (isRunning) {
-      running.add(sessionId);
-      return;
-    }
-    if (!running.delete(sessionId)) return;
-    const failed = failedAt.get(sessionId);
-    failedAt.delete(sessionId);
-    const volume = soundVolume();
-    if (volume <= 0 || isSubagentRow(ctx, sessionId)) return;
-    if (failed !== undefined && Date.now() - failed < SESSION_SOUND_FAILURE_QUIET_MS) return;
-    playSessionSound('done', sessionId, volume);
-  });
+  const channelOf = (sessionId: string): SessionSoundChannel => {
+    const row = ctx.sessions.list.getSnapshot().byId[sessionId as SessionId];
+    return row?.origin === 'subagent' ? 'subagent' : 'main';
+  };
 
+  const dispatch = (decision: SoundDecision): void => {
+    const settings = usageSettingsView().settings;
+    if (!settings.sessionSoundEnabled) return;
+    const channel = channelOf(decision.sessionId);
+    if (channel === 'subagent' && settings.sessionSoundIgnoreSubagent) return;
+    const { name, volume } = soundSettingOf(settings, channel, decision.event);
+    if (name === 'none' || volume <= 0) return;
+    playSessionSound({
+      name,
+      volumePercent: volume,
+      fileKey: soundFileKey(channel, decision.event),
+      dedupKey: `${channel}:${decision.event}:${decision.sessionId}`,
+    });
+  };
+
+  /** 重新观察并派发差异：状态表与目标投影任一变化都会走到这里。 */
+  const refresh = (): void => {
+    const next = observeSessions(ctx, uiSession);
+    const now = Date.now();
+    for (const decision of diffSessionSounds(observed, next)) {
+      if (decision.event === 'completion') {
+        const failed = failedAt.get(decision.sessionId as SessionId);
+        if (failed !== undefined && now - failed < SESSION_SOUND_FAILURE_QUIET_MS) continue;
+      }
+      dispatch(decision);
+    }
+    observed = next;
+    for (const [sessionId, at] of failedAt) {
+      if (now - at >= SESSION_SOUND_FAILURE_QUIET_MS) failedAt.delete(sessionId);
+    }
+  };
+
+  const stopStatus = uiSession?.sessionStatus.subscribe(refresh) ?? ((): void => { /* 无服务：只跟随列表变化 */ });
+  const stopList = ctx.sessions.list.subscribe(refresh);
   const offError = ctx.remote.$on('api-session/error', (sessionId: SessionId) => {
-    const volume = soundVolume();
-    if (volume <= 0 || isSubagentRow(ctx, sessionId)) return;
     failedAt.set(sessionId, Date.now());
-    playSessionSound('error', sessionId, volume);
+    dispatch({ sessionId, event: 'failure' });
   });
 
   return () => {
+    stopStatus();
     stopList();
-    offStatus();
     offError();
   };
 }

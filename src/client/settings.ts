@@ -12,6 +12,7 @@ import {
   clampZaiFetchMinutes,
   diffFromDefaults,
   normalizeUsageSettings,
+  SESSION_SOUND_VOLUME_FIELDS,
   settingsValueEqual,
   USAGE_SETTINGS_DEFAULTS,
 } from '../utils.ts';
@@ -125,7 +126,7 @@ function clampOf(field: keyof UsageSettings, value: number): number {
   if (field === 'goFetchMinutes') return clampGoFetchMinutes(value);
   if (field === 'deepseekFetchMinutes') return clampDeepSeekFetchMinutes(value);
   if (field === 'zaiFetchMinutes') return clampZaiFetchMinutes(value);
-  if (field === 'sessionSoundVolume') return clampSessionSoundVolume(value);
+  if (SESSION_SOUND_VOLUME_FIELDS.includes(field)) return clampSessionSoundVolume(value);
   return value;
 }
 

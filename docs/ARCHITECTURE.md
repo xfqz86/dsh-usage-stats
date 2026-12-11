@@ -156,19 +156,27 @@
 
 ## 8. 会话声音（浏览器端，不进账本）
 
-- 形态：纯浏览器端的只读监听与播放，不新增 Remote 方法、不发请求、不写账本；事件接线在
-  `client/sessionSoundMonitor.ts`，音色合成、音量与去重闸门在 `client/sessionSound.ts`，
-  设置项见 `docs/API.md` §5。订阅两条网关转发事件（`ctx.remote.$on`）：
-  `api-session/status`（Agent 运行状态变化）与 `api-session/error`（会话失败）。
-  转发事件由网关按访问控制投递，本机回环连接可用；事件流缺席时声音不工作，其它功能不受影响。
-- 完成判定：维护「见过在跑」的会话集合——页面打开时先取会话列表里 `running` 的行，之后
-  由状态事件补入；只有集合内的会话转成 `running: false` 才播完成音。运行状态只在变化时广播，
-  因此页面打开前就结束的会话不会补响。失败事件独立播失败音；一次失败只响一声——失败音之后
-  5 秒内该会话结束运行不再补完成音，两者另有同一去重闸门兜底（同一会话 2 秒内只响一次）。
-- 子代理不单独响：列表行 `origin === 'subagent'` 的会话跳过（并行委派时每个子代理各响一声
-  会盖过主回答）；fork 出来的子会话仍算主会话。
-- 播放：Web Audio 实时合成两套音色（完成 = 风铃式双音，失败 = 下行三音），不加载音频文件、
-  不占 IndexedDB。音量百分比在播放时乘到主增益上（200% 即两倍振幅），后接限幅器压住峰值；
-  浏览器不支持 Web Audio 或自动播放策略拒绝恢复音频上下文时静默降级。
-- 多标签页：播放后用 `BroadcastChannel`（`dsh-usage-stats:sound`）广播「这条会话此刻已响」，
-  其它标签页把时间戳记进同一闸门，同一次事件只响一声。
+- 形态：纯浏览器端的只读监听与播放，不新增 Remote 方法、不发请求、不写账本。事件接线在
+  `client/sessionSoundMonitor.ts`，状态差判定在 `client/soundEvents.ts`（纯逻辑），音色合成、
+  本地文件与去重闸门在 `client/sessionSound.ts` 与 `client/soundFiles.ts`；设置项见 `docs/API.md` §5。
+- 事件源：`ctx.uiSession.sessionStatus`（每个会话的运行状态与最高优先级待处理交互，由
+  `@deepseek-ai/dsh-client-ui-session` 提供；服务缺席的老宿主上整段退化为只有失败音）、会话列表里的
+  `goal` 投影，以及 `api-session/error` 转发事件（会话失败）。
+- 六类场景**只认变化**：页面打开时的快照与刷新恢复的待办都不响，避免补响历史事件。
+
+  | 场景 | 判定 |
+  |---|---|
+  | 完成 | 该会话 `running` 从 true 变 false，且没有待处理交互 |
+  | 审批 / 提问 / 计划评审 | `pendingInteraction.kind` 从无到有或换类（`approval` / `question` / `plan-review`） |
+  | 目标受阻 | `goal` 投影的 `goal.phase` 进入 `blocked` |
+  | 失败 | `api-session/error` 事件；失败音之后 5 秒内该会话结束运行不再补完成音 |
+
+- 主 Agent / 子代理两个通道：会话列表行 `origin === 'subagent'` 走子代理通道，其余走主通道；
+  两通道各自六套声音与音量，`sessionSoundIgnoreSubagent` 打开时子代理一律不响。
+- 声音：五种内置合成音（叮咚 / 风铃 / 铃铛 / 琶音 / 上扬）、静音与本地文件。内置音由 Web Audio
+  实时合成，不加载资源文件；本地文件存 IndexedDB（`dsh-usage-stats-sound`），解码后走同一条
+  主增益链路，因此 200% 也能真正放大。限幅器压住峰值；浏览器不支持 Web Audio 或自动播放策略
+  拒绝恢复音频上下文时静默降级。
+- 音量：每类场景 0–200%，写入前夹成整数；0 与静音等效。
+- 多标签页：播放后用 `BroadcastChannel`（`dsh-usage-stats:sound`）广播「这个会话这个场景此刻已响」，
+  其它标签页把时间戳记进同一闸门（同一会话同一场景 2 秒内只响一次），同一次事件只响一声。

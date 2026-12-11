@@ -78,6 +78,7 @@ import {
   viewPrefsSnapshot,
 } from '../src/client/viewPrefs.ts';
 import { installLegacyStyles, supportsModuleStyles } from '../src/client/legacyStyles.ts';
+import { diffSessionSounds } from '../src/client/soundEvents.ts';
 import { SESSION_SOUND_FAILURE_QUIET_MS } from '../src/client/sessionSoundMonitor.ts';
 import { SESSION_SOUND_DEDUP_MS, SessionSoundGate } from '../src/client/sessionSound.ts';
 import { mountUsageStatsRemote, usageStatsRemote } from '../src/client/remote.ts';
@@ -131,8 +132,10 @@ import {
   QUOTA_MIN_FETCH_MS,
   SERIES_MAX_DAYS,
   SESSION_SOUND_VOLUME_DEFAULT,
+  SESSION_SOUND_VOLUME_FIELDS,
   SESSION_SOUND_VOLUME_MAX,
   SESSION_SOUND_VOLUME_MIN,
+  SOUND_SETTING_FIELDS,
   USAGE_SETTINGS_DEFAULTS,
   USAGE_SETTINGS_NAMESPACE,
   ZAI_FETCH_DEFAULT_MINUTES,
@@ -147,7 +150,9 @@ import {
   effectiveQuotaTtl,
   emptyUsage,
   joinModelKey,
+  normalizeSessionSoundName,
   errorMessage,
+  soundSettingOf,
   goLevelOf,
   goPercent,
   goResetsAt,
@@ -1759,15 +1764,41 @@ describe('偏好设置：归一化与写入操作', () => {
     assert.deepEqual(settingOps({ modelSpeedEnabled: false }), [{ op: 'set', path: ['modelSpeedEnabled'], value: false }]);
   });
 
-  it('会话声音默认开启、音量 100%，音量夹到 0..200 且取整', () => {
+  it('会话声音默认开启，六类场景各有默认音色，子代理默认全静音', () => {
     assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundEnabled, true);
+    assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundIgnoreSubagent, false);
     assert.equal(SESSION_SOUND_VOLUME_DEFAULT, 100);
-    assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundVolume, SESSION_SOUND_VOLUME_DEFAULT);
     assert.equal(SESSION_SOUND_VOLUME_MIN, 0);
     assert.equal(SESSION_SOUND_VOLUME_MAX, 200);
-    assert.equal(normalizeUsageSettings({}).sessionSoundEnabled, true);
-    assert.equal(normalizeUsageSettings({ sessionSoundEnabled: 'loud' }).sessionSoundEnabled, true);
-    assert.equal(normalizeUsageSettings({ sessionSoundEnabled: false }).sessionSoundEnabled, false);
+    // 六类场景的默认音色
+    assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundCompletionSound, 'chime');
+    assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundFailureSound, 'bell');
+    assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundApprovalSound, 'ding');
+    // 子代理通道默认全静音
+    for (const event of ['completion', 'approval', 'question', 'planReview', 'goalBlocked', 'failure']) {
+      assert.equal(SOUND_SETTING_FIELDS.subagent[event].sound.startsWith('subagentSound'), true);
+      assert.equal(USAGE_SETTINGS_DEFAULTS[SOUND_SETTING_FIELDS.subagent[event].sound], 'none');
+    }
+    // 主 Agent 十二个字段都在默认值里，且音量默认 100
+    for (const event of ['completion', 'approval', 'question', 'planReview', 'goalBlocked', 'failure']) {
+      const fields = SOUND_SETTING_FIELDS.main[event];
+      assert.equal(Object.prototype.hasOwnProperty.call(USAGE_SETTINGS_DEFAULTS, fields.sound), true);
+      assert.equal(USAGE_SETTINGS_DEFAULTS[fields.volume], SESSION_SOUND_VOLUME_DEFAULT);
+      const picked = soundSettingOf(USAGE_SETTINGS_DEFAULTS, 'main', event);
+      assert.equal(picked.name, USAGE_SETTINGS_DEFAULTS[fields.sound]);
+      assert.equal(picked.volume, SESSION_SOUND_VOLUME_DEFAULT);
+    }
+    // 音色只认已知取值，坏值回退默认
+    assert.equal(normalizeSessionSoundName('chime', 'none'), 'chime');
+    assert.equal(normalizeSessionSoundName('local', 'none'), 'local');
+    assert.equal(normalizeSessionSoundName('none', 'chime'), 'none');
+    assert.equal(normalizeSessionSoundName('bell2', 'chime'), 'chime');
+    assert.equal(normalizeSessionSoundName(42, 'chime'), 'chime');
+    assert.equal(normalizeUsageSettings({ sessionSoundCompletionSound: 'nope' }).sessionSoundCompletionSound, 'chime');
+    assert.equal(normalizeUsageSettings({ sessionSoundCompletionSound: 'success' }).sessionSoundCompletionSound, 'success');
+  });
+
+  it('会话声音音量夹到 0..200 且取整，写入前统一夹取', () => {
     assert.equal(clampSessionSoundVolume(-20), 0);
     assert.equal(clampSessionSoundVolume(0), 0);
     assert.equal(clampSessionSoundVolume(37.6), 38);
@@ -1775,11 +1806,76 @@ describe('偏好设置：归一化与写入操作', () => {
     assert.equal(clampSessionSoundVolume(480), 200);
     assert.equal(clampSessionSoundVolume(Number.NaN), SESSION_SOUND_VOLUME_DEFAULT);
     assert.equal(clampSessionSoundVolume(Number.POSITIVE_INFINITY), SESSION_SOUND_VOLUME_DEFAULT);
-    assert.equal(normalizeUsageSettings({ sessionSoundVolume: 320 }).sessionSoundVolume, 200);
-    assert.equal(normalizeUsageSettings({ sessionSoundVolume: 'loud' }).sessionSoundVolume, SESSION_SOUND_VOLUME_DEFAULT);
-    // 写入前夹取：滑杆传小数或越界值都落到合法整数
-    assert.deepEqual(settingOps({ sessionSoundVolume: 250 }), [{ op: 'set', path: ['sessionSoundVolume'], value: 200 }]);
-    assert.deepEqual(settingOps({ sessionSoundVolume: 12.4 }), [{ op: 'set', path: ['sessionSoundVolume'], value: 12 }]);
+    // 十二个音量字段走同一条夹取
+    for (const field of SESSION_SOUND_VOLUME_FIELDS) {
+      assert.equal(normalizeUsageSettings({ [field]: 320 })[field], 200);
+      assert.equal(normalizeUsageSettings({ [field]: 'loud' })[field], SESSION_SOUND_VOLUME_DEFAULT);
+      assert.deepEqual(settingOps({ [field]: 250 }), [{ op: 'set', path: [field], value: 200 }]);
+      assert.deepEqual(settingOps({ [field]: 12.4 }), [{ op: 'set', path: [field], value: 12 }]);
+    }
+  });
+
+  it('会话声音事件判定：只在状态变化时通知，首见会话与刷新恢复不响', () => {
+    const observed = (running, pending, goalPhase) => ({ running, pending, goalPhase });
+    // 首次见到：只记录不发声
+    assert.deepEqual(diffSessionSounds(new Map(), new Map([['s1', observed(true, undefined, 'active')]])), []);
+    // 在跑 → 结束且没有待办：完成
+    assert.deepEqual(
+      diffSessionSounds(
+        new Map([['s1', observed(true, undefined, 'active')]]),
+        new Map([['s1', observed(false, undefined, 'active')]]),
+      ),
+      [{ sessionId: 's1', event: 'completion' }],
+    );
+    // 结束但正在等待交互：不响完成音（等介入本身会响）
+    assert.deepEqual(
+      diffSessionSounds(
+        new Map([['s1', observed(true, undefined, 'active')]]),
+        new Map([['s1', observed(false, 'approval', 'active')]]),
+      ),
+      [{ sessionId: 's1', event: 'approval' }],
+    );
+    // 三类待办各自映射
+    for (const [pending, event] of [['approval', 'approval'], ['question', 'question'], ['plan-review', 'planReview']]) {
+      assert.deepEqual(
+        diffSessionSounds(
+          new Map([['s1', observed(true, undefined, 'active')]]),
+          new Map([['s1', observed(true, pending, 'active')]]),
+        ),
+        [{ sessionId: 's1', event }],
+      );
+    }
+    // 待办被回答后消失不响
+    assert.deepEqual(
+      diffSessionSounds(
+        new Map([['s1', observed(true, 'question', 'active')]]),
+        new Map([['s1', observed(true, undefined, 'active')]]),
+      ),
+      [],
+    );
+    // 未知的交互种类不响
+    assert.deepEqual(
+      diffSessionSounds(
+        new Map([['s1', observed(true, undefined, 'active')]]),
+        new Map([['s1', observed(true, 'custom', 'active')]]),
+      ),
+      [],
+    );
+    // 目标进入 blocked 响一次，保持 blocked 不重复
+    assert.deepEqual(
+      diffSessionSounds(
+        new Map([['s1', observed(true, undefined, 'active')]]),
+        new Map([['s1', observed(true, undefined, 'blocked')]]),
+      ),
+      [{ sessionId: 's1', event: 'goalBlocked' }],
+    );
+    assert.deepEqual(
+      diffSessionSounds(
+        new Map([['s1', observed(true, undefined, 'blocked')]]),
+        new Map([['s1', observed(true, undefined, 'blocked')]]),
+      ),
+      [],
+    );
   });
 
   it('会话声音去重闸门：同一会话一个间隔内只放行一次，其他会话与过期后照常', () => {
@@ -2131,22 +2227,14 @@ describe('偏好设置：整份替换写入', () => {
     );
     const rules = [{ fromProvider: 'a', fromModel: 'b', toProvider: 'c', toModel: 'd' }];
     const next = { ...USAGE_SETTINGS_DEFAULTS, goFetchMinutes: 1, showSessionId: false, modelRedirects: rules };
-    assert.deepEqual(replacementOps(next), [
-      { op: 'unset', path: ['goEnabled'] },
-      { op: 'unset', path: ['showGoInSidebar'] },
-      { op: 'set', path: ['goFetchMinutes'], value: GO_FETCH_MIN_MINUTES },
-      { op: 'unset', path: ['deepseekEnabled'] },
-      { op: 'unset', path: ['showDeepSeekInSidebar'] },
-      { op: 'unset', path: ['deepseekFetchMinutes'] },
-      { op: 'unset', path: ['zaiEnabled'] },
-      { op: 'unset', path: ['showZaiInSidebar'] },
-      { op: 'unset', path: ['zaiFetchMinutes'] },
-      { op: 'set', path: ['showSessionId'], value: false },
-      { op: 'unset', path: ['modelSpeedEnabled'] },
-      { op: 'unset', path: ['sessionSoundEnabled'] },
-      { op: 'unset', path: ['sessionSoundVolume'] },
-      { op: 'set', path: ['modelRedirects'], value: rules },
-    ]);
+    // 期望按默认值声明序生成：显式改动的三个字段是 set，其余一律 unset（新增字段无需改测试）。
+    const expected = Object.keys(USAGE_SETTINGS_DEFAULTS).map((field) => {
+      if (field === 'goFetchMinutes') return { op: 'set', path: [field], value: GO_FETCH_MIN_MINUTES };
+      if (field === 'showSessionId') return { op: 'set', path: [field], value: false };
+      if (field === 'modelRedirects') return { op: 'set', path: [field], value: rules };
+      return { op: 'unset', path: [field] };
+    });
+    assert.deepEqual(replacementOps(next), expected);
   });
 
   it('replaceUsageSettings 一次提交整份 ops，覆盖旧用户段', async () => {
@@ -2162,20 +2250,11 @@ describe('偏好设置：整份替换写入', () => {
       { op: 'set', path: ['zaiFetchMinutes'], value: ZAI_FETCH_MIN_MINUTES },
       { op: 'set', path: ['showSessionId'], value: false },
     ]);
-    assert.deepEqual(ops.filter((op) => op.op === 'unset'), [
-      { op: 'unset', path: ['goEnabled'] },
-      { op: 'unset', path: ['showGoInSidebar'] },
-      { op: 'unset', path: ['goFetchMinutes'] },
-      { op: 'unset', path: ['deepseekEnabled'] },
-      { op: 'unset', path: ['showDeepSeekInSidebar'] },
-      { op: 'unset', path: ['deepseekFetchMinutes'] },
-      { op: 'unset', path: ['zaiEnabled'] },
-      { op: 'unset', path: ['showZaiInSidebar'] },
-      { op: 'unset', path: ['modelSpeedEnabled'] },
-      { op: 'unset', path: ['sessionSoundEnabled'] },
-      { op: 'unset', path: ['sessionSoundVolume'] },
-      { op: 'unset', path: ['modelRedirects'] },
-    ]);
+    // 其余字段全部 unset：按默认值声明序、排除两个显式改动字段。
+    assert.deepEqual(
+      ops.filter((op) => op.op === 'unset').map((op) => op.path[0]),
+      Object.keys(USAGE_SETTINGS_DEFAULTS).filter((field) => field !== 'zaiFetchMinutes' && field !== 'showSessionId'),
+    );
   });
 
   it('replaceUsageSettings 守卫：不可用/只读不发写，解绑后不发，加载中照发', async () => {

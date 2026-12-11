@@ -144,8 +144,8 @@ dsh-usage-stats/
 │   │   │   │   ├── ModelRedirectEditor.tsx ← 模型统计重定向规则编辑器：设置 Tab 的专属子视图。
 │   │   │   │   ├── QuotaMonitorTable.module.css ← 额度监控表格 QuotaMonitorTable：设置 Tab 的专属子视图样式， 一张四列表格承载三个额度来源的启用 / 侧边栏展示 / 抓取间隔。
 │   │   │   │   ├── QuotaMonitorTable.tsx ← 额度监控表格：设置 Tab 的专属子视图，把 DeepSeek 余额、OpenCode Go 额度与 Z.ai 额度压成 一张四列表格（监控项 / 启用监控 / 在侧边栏展示 / 抓取间隔），一行一个额度来源。
-│   │   │   │   ├── SessionSoundRow.module.css ← 会话声音设置：音量滑杆与试听按钮。
-│   │   │   │   ├── SessionSoundRow.tsx ← 设置 Tab 会话组里的「会话声音」设置：总开关、音量滑杆（0–200%）与试听按钮。
+│   │   │   │   ├── SessionSoundRow.module.css ← 会话声音设置：通道 Tab、六类场景行（音量滑杆 + 音色按钮组）与本地文件行。
+│   │   │   │   ├── SessionSoundRow.tsx ← 设置 Tab 会话组里的「会话声音」设置：总开关、主 Agent / 子代理两个通道、六类场景各自的声音与音量。
 │   │   │   │   ├── SettingsTab.module.css ← 设置 Tab SettingsTab：操作按钮含重建账本状态、偏好设置行、可折叠分区（账本操作、配置迁移） 与底部页脚。
 │   │   │   │   └── SettingsTab.tsx ← 设置 Tab：偏好设置、配置迁移折叠区、账本操作折叠区与底部页脚。
 │   │   │   ├── ModelSpeedDock.tsx ← 输入区状态行读数条目的入口：按设置门控，并在挂载期间维护一个会话速度存储。
@@ -160,9 +160,11 @@ dsh-usage-stats/
 │   │   ├── locales.ts ← 用量统计界面文案字典，类型化写法与 harness 的 ui-cordis 命名空间一致。
 │   │   ├── modelSpeed.ts ← 模型速度纯逻辑：把会话事件窗口折叠成每次调用的 TTFT / ATPS 样本与汇总，附带阶段判定与详情卡图表几何。
 │   │   ├── remote.ts ← usageStats 命名空间的浏览器端挂载与调用入口：apply 内挂载手写贡献，hooks 经 usageStatsRemote() 取服务。
-│   │   ├── sessionSound.ts ← 会话声音：把会话跑完/失败折成两段提示音，用 Web Audio 实时合成，不加载音频文件。
-│   │   ├── sessionSoundMonitor.ts ← 会话声音的事件接线：订阅 Host 转发的会话运行状态与会话错误，按偏好决定是否出声。
+│   │   ├── sessionSound.ts ← 会话声音播放引擎：五种内置合成音 + 本地音频文件，音量按 0–200% 缩放，同一事件的重复触发 由去重闸门与跨标签页中继压成一声。
+│   │   ├── sessionSoundMonitor.ts ← 会话声音的事件接线：订阅会话状态与目标投影，把变化按「主 Agent / 子代理」与六类场景派发成提示音。
 │   │   ├── settings.ts ← 浏览器端插件偏好存储：配置类偏好绑定服务端 `usage-stats` 插件条目（profile 配置文档里的 Loader 条目）的设置表单。
+│   │   ├── soundEvents.ts ← 会话声音的事件判定：把前后两次会话状态观察差成「该响哪一声」，纯逻辑无 IO、可直接单测。
+│   │   ├── soundFiles.ts ← 本地声音文件存储：把用户在设置里选中的音频按「通道:场景」存进 IndexedDB，播放时按需取回。
 │   │   ├── stats.ts ← 用量统计界面的纯函数：格式化、分桶、曲线与热力图几何、模型统计重定向归并。
 │   │   ├── version.ts ← 本插件版本号：tsdown 构建时把 package.json 的 version 注入 DSH_USAGE_STATS_VERSION， 「关于」页的版本展示与更新比较都读这里，避免与包版本漂移。
 │   │   └── viewPrefs.ts ← 浏览器端视图偏好：模型表分组、时间范围与分组折叠状态的 localStorage 读写、归一化与订阅。
