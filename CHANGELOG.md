@@ -2,9 +2,31 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)，版本号遵循语义化版本。
 
-维护约定见 `.agents/skills/release/SKILL.md`：每次发版（`package.json version` 变更）必须同步追加该版本条目；条目面向用户写，实现细节（类型、状态码、文件与组件名等）不进条目，纯重构与文档整理简记一行。
+维护约定见 `.agents/skills/release/SKILL.md`。
 
 ## [Unreleased]
+
+## [0.7.0] - 2026-12-12
+
+### 功能
+
+- **会话声音**：完成、审批、提问、计划评审、目标受阻、失败六类场景各响各的提示音，离开电脑也能知道进度；每类可选叮咚/风铃/铃铛/琶音/上扬五种内置音、静音或本地音频文件，音量 0–300%，点一下即试听，拖动音量松手也会按新音量试听一次。主 Agent 与子代理两个通道分开配置，子代理默认静音、也可整体忽略；设置都在设置 Tab 的「会话」组里。声音由浏览器实时合成，不加载资源文件、不发请求、不写账本，多个标签页同时打开也只响一声
+
+### 变更
+
+- **浏览习惯改按当前浏览器记住**：模型分组、时间范围与分组折叠状态现在按当前浏览器保存，刷新后保持；不再写进配置文档，也不随配置串迁移。升级后默认回到不分组、1 年、全部展开；只有浏览器里还留着更早版本存下的分组与时间范围时，这两项会沿用一次
+
+### 修复
+
+- 用 `github:xfqz86/dsh-usage-stats#release` 安装时插件列表显示成包名、插件页只剩 README：该分支现在带齐插件页资源，插件名、描述与详情页跟 npm 安装一致
+- 兼容范围统一成「dsh 0.1.7-alpha.1 到 0.2.x」：0.3.0 及其预发布版本（alpha/rc）也按 0.3.0 算，一律提示不兼容
+
+### 清理
+
+- 文档与注释的审查固化成仓库技能 doc-review，机械项接入 CI（无功能变化）
+- 文档审查整改：按代码事实订正与现状不符的表述、跨文档重复的口径与机制收拢到各自的权威文件（无功能变化）
+- 开发依赖升级到当前 dsh 0.2.2 版本线（无功能变化）
+- 界面样式统一改用基座设计 token、内联样式收进 CSS Modules，深浅色主题表现不变（无功能变化）
 
 ## [0.6.1] - 2026-11-16
 
@@ -222,7 +244,8 @@
 - 首次启动自动统计全部历史会话，之后实时增量，重启不丢数据
 - OpenCode Go 额度：滚动 5 小时 / 本周 / 本月三档剩余额度，偏好支持总开关与抓取间隔
 
-[Unreleased]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.5.1...v0.5.2

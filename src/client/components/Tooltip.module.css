@@ -9,10 +9,10 @@
   width: max-content;
   max-width: 50vw;
   padding: 3px 7px;
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-tooltip-bg);
   color: var(--dsw-static-neutral-bluish-00);
-  font-size: 13px;
+  font-size: var(--dsw-font-xs-13-font-size);
   line-height: 20px;
   white-space: pre-line;
   /* 不可断单词（URL、路径）不得撑破 max-width。 */

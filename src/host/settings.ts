@@ -3,12 +3,8 @@
  * 插入的 Loader 条目，id 即 USAGE_SETTINGS_NAMESPACE）的 Config，被 harness 设置
  * 服务（ctx.settings）投影成设置表单，偏好因此落在 profile 配置文档里、属于部署而不是某一个浏览器。
  *
- * 每字段必须标 `.volatile()`（否则不投影成表单、也不接受写入）；字段名与默认值必须
- * 与 USAGE_SETTINGS_DEFAULTS 对齐，`test/pure.mjs` 直接断言。schema 只约束类型、不设
- * 间隔下限——越界值夹取由浏览器端归一化负责（见 docs/API.md §5）。
- *
- * 旧设置文档（`$DSH_HOME/settings.yaml.imported`）里本插件那段的回收见
- * {@link recoverLegacyUsageSettings}。
+ * 设置协议、字段语义与旧设置文档回收见 docs/API.md §5；字段名与默认值须与
+ * USAGE_SETTINGS_DEFAULTS 对齐（test/pure.mjs 直接断言）。
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -58,16 +54,38 @@ export const UsageSettingsSchema = Schema.object({
   zaiFetchMinutes: Schema.number().default(ZAI_FETCH_DEFAULT_MINUTES).volatile(),
   showSessionId: Schema.boolean().default(USAGE_SETTINGS_DEFAULTS.showSessionId).volatile(),
   modelSpeedEnabled: Schema.boolean().default(USAGE_SETTINGS_DEFAULTS.modelSpeedEnabled).volatile(),
+  sessionSoundEnabled: Schema.boolean().default(USAGE_SETTINGS_DEFAULTS.sessionSoundEnabled).volatile(),
+  sessionSoundIgnoreSubagent: Schema.boolean().default(USAGE_SETTINGS_DEFAULTS.sessionSoundIgnoreSubagent).volatile(),
+  sessionSoundCompletionSound: Schema.string().default(USAGE_SETTINGS_DEFAULTS.sessionSoundCompletionSound).volatile(),
+  sessionSoundCompletionVolume: Schema.number().default(USAGE_SETTINGS_DEFAULTS.sessionSoundCompletionVolume).volatile(),
+  sessionSoundApprovalSound: Schema.string().default(USAGE_SETTINGS_DEFAULTS.sessionSoundApprovalSound).volatile(),
+  sessionSoundApprovalVolume: Schema.number().default(USAGE_SETTINGS_DEFAULTS.sessionSoundApprovalVolume).volatile(),
+  sessionSoundQuestionSound: Schema.string().default(USAGE_SETTINGS_DEFAULTS.sessionSoundQuestionSound).volatile(),
+  sessionSoundQuestionVolume: Schema.number().default(USAGE_SETTINGS_DEFAULTS.sessionSoundQuestionVolume).volatile(),
+  sessionSoundPlanReviewSound: Schema.string().default(USAGE_SETTINGS_DEFAULTS.sessionSoundPlanReviewSound).volatile(),
+  sessionSoundPlanReviewVolume: Schema.number().default(USAGE_SETTINGS_DEFAULTS.sessionSoundPlanReviewVolume).volatile(),
+  sessionSoundGoalBlockedSound: Schema.string().default(USAGE_SETTINGS_DEFAULTS.sessionSoundGoalBlockedSound).volatile(),
+  sessionSoundGoalBlockedVolume: Schema.number().default(USAGE_SETTINGS_DEFAULTS.sessionSoundGoalBlockedVolume).volatile(),
+  sessionSoundFailureSound: Schema.string().default(USAGE_SETTINGS_DEFAULTS.sessionSoundFailureSound).volatile(),
+  sessionSoundFailureVolume: Schema.number().default(USAGE_SETTINGS_DEFAULTS.sessionSoundFailureVolume).volatile(),
+  subagentSoundCompletionSound: Schema.string().default(USAGE_SETTINGS_DEFAULTS.subagentSoundCompletionSound).volatile(),
+  subagentSoundCompletionVolume: Schema.number().default(USAGE_SETTINGS_DEFAULTS.subagentSoundCompletionVolume).volatile(),
+  subagentSoundApprovalSound: Schema.string().default(USAGE_SETTINGS_DEFAULTS.subagentSoundApprovalSound).volatile(),
+  subagentSoundApprovalVolume: Schema.number().default(USAGE_SETTINGS_DEFAULTS.subagentSoundApprovalVolume).volatile(),
+  subagentSoundQuestionSound: Schema.string().default(USAGE_SETTINGS_DEFAULTS.subagentSoundQuestionSound).volatile(),
+  subagentSoundQuestionVolume: Schema.number().default(USAGE_SETTINGS_DEFAULTS.subagentSoundQuestionVolume).volatile(),
+  subagentSoundPlanReviewSound: Schema.string().default(USAGE_SETTINGS_DEFAULTS.subagentSoundPlanReviewSound).volatile(),
+  subagentSoundPlanReviewVolume: Schema.number().default(USAGE_SETTINGS_DEFAULTS.subagentSoundPlanReviewVolume).volatile(),
+  subagentSoundGoalBlockedSound: Schema.string().default(USAGE_SETTINGS_DEFAULTS.subagentSoundGoalBlockedSound).volatile(),
+  subagentSoundGoalBlockedVolume: Schema.number().default(USAGE_SETTINGS_DEFAULTS.subagentSoundGoalBlockedVolume).volatile(),
+  subagentSoundFailureSound: Schema.string().default(USAGE_SETTINGS_DEFAULTS.subagentSoundFailureSound).volatile(),
+  subagentSoundFailureVolume: Schema.number().default(USAGE_SETTINGS_DEFAULTS.subagentSoundFailureVolume).volatile(),
   modelRedirects: Schema.array(Schema.object({
     fromProvider: Schema.string().default(''),
     fromModel: Schema.string().default(''),
     toProvider: Schema.string().default(''),
     toModel: Schema.string().default(''),
   })).default([]).volatile(),
-  // 模型表分组记忆：三处模型表共用同一分组选择。
-  modelGroupMode: Schema.string().default(USAGE_SETTINGS_DEFAULTS.modelGroupMode).volatile(),
-  // 时间范围记忆：模型页与日期页共用同一选择。
-  timeRange: Schema.string().default(USAGE_SETTINGS_DEFAULTS.timeRange).volatile(),
 });
 
 /** 废弃的用户设置文档文件名（旧版本偏好所在），回收只读它的 .imported 遗留副本。 */

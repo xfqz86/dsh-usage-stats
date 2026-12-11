@@ -17,7 +17,7 @@
 }
 
 .sectionLabel {
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   font-weight: 500;
   line-height: 16px;
   color: var(--dsw-alias-label-caption);
@@ -33,7 +33,7 @@
   min-width: 0;
   padding: 10px 12px;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 12px;
+  border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-layer-2);
   box-shadow: var(--dsw-shadow-lv1);
   transition: box-shadow 0.15s ease, border-color 0.15s ease;
@@ -52,7 +52,7 @@
   width: 26px;
   height: 26px;
   margin-bottom: 4px;
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm);
   color: var(--dsw-alias-brand-primary);
   background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
 }
@@ -61,14 +61,14 @@
 .empty {
   padding: 12px 0;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 18px;
   color: var(--dsw-alias-label-tertiary);
 }
 
 /* ---- 通用提示：Go 未配置、重建说明等 ---- */
 .goHint {
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 18px;
   color: var(--dsw-alias-label-tertiary);
 }
@@ -96,12 +96,12 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   font-variant-numeric: tabular-nums;
 }
 
 .table th {
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   font-weight: 500;
   line-height: 16px;
   color: var(--dsw-alias-label-caption);
@@ -121,7 +121,7 @@
   border-bottom: 1px solid var(--dsw-alias-border-l1);
   color: var(--dsw-alias-label-primary);
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 20px;
 }
 
@@ -150,7 +150,7 @@
 .sub {
   color: var(--dsw-alias-label-tertiary);
   font-weight: 400;
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
 }
 
 /* ---- 表格视图根容器：DatesTab、SessionsTab、ModelsTab 三 Tab 共用 ---- */
@@ -182,12 +182,12 @@
 .tableWrap th,
 .tableWrap td {
   padding: 4px 5px;
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 18px;
 }
 
 .tableWrap th {
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 14px;
   white-space: nowrap;
   position: sticky;
@@ -218,7 +218,7 @@
 .thSm.thSm {
   white-space: nowrap;
   line-height: 14px;
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
 }
 
 /* 归并来源标记：跟在「模型 · 供应商」之后的低调小标签，悬浮出明细
@@ -229,7 +229,7 @@
   padding: 1px 6px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 14%, transparent);
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 16px;
   white-space: nowrap;
   vertical-align: middle;
@@ -255,10 +255,10 @@
   height: 16px;
   margin-right: 6px;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 4px;
+  border-radius: var(--dsw-radius-xs);
   background: var(--dsw-alias-bg-layer-2);
   color: var(--dsw-alias-label-secondary);
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 1;
   cursor: pointer;
   flex: none;
@@ -279,11 +279,11 @@
 
 .countBadge {
   margin-left: 6px;
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   color: var(--dsw-alias-label-tertiary);
   background: var(--dsw-alias-button-ghost-active-fill);
   padding: 1px 5px;
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm);
   white-space: nowrap;
 }
 
@@ -299,6 +299,13 @@
 
 .indent {
   color: var(--dsw-alias-label-tertiary);
+  margin-right: 6px;
+}
+
+/* 叶子行与可展开行对齐的定宽占位（展开按钮 16px + 6px 间距），三张会话表共用 */
+.rowSpacer {
+  display: inline-block;
+  width: 16px;
   margin-right: 6px;
 }
 
@@ -325,7 +332,7 @@
   border-radius: 7px;
   background: transparent;
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-secondary);
   cursor: pointer;
@@ -372,7 +379,7 @@
   border: none;
   background: transparent;
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 16px;
   /* 未选中用 label-tertiary：caption 是说明性小字的颜色，深色下 12px 文字对比度不足。 */
   color: var(--dsw-alias-label-tertiary);
@@ -412,7 +419,7 @@
 }
 
 /* ---- 二级明细弹窗 chrome 与明细入口链接：模型明细（ModelDetail）、日期明细（DateDetail）
-   与模型页 / 日期页两处「明细」列共用，见 docs/STYLE.md §11 ---- */
+   与模型页 / 日期页两处「明细」列共用，见 docs/STYLE.md §12 ---- */
 
 /* 尺寸比详情面板（960x640）小一档，视觉上明确「叠在面板之上」；窄视口按 92vw/vh 收缩。
    gap 必须显式归零：基座 Modal 的 dialog 自带 20px flex gap，headless 模式下会插在
@@ -426,7 +433,7 @@
   gap: 0;
   display: flex;
   flex-direction: column;
-  border-radius: 16px;
+  border-radius: var(--dsw-radius-lg);
   overflow: hidden;
   box-shadow: var(--dsw-shadow-lv2);
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
@@ -452,7 +459,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--dsw-font-xs-13-font-size);
   font-weight: 600;
   line-height: 18px;
   color: var(--dsw-alias-label-primary);
@@ -466,7 +473,7 @@
   width: 28px;
   height: 28px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm);
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   cursor: pointer;
@@ -510,7 +517,7 @@
   border: none;
   background: transparent;
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 18px;
   color: var(--dsw-alias-link);
   cursor: pointer;
@@ -525,7 +532,7 @@
 .detailLink:focus-visible {
   outline: 2px solid var(--dsw-alias-state-business-primary);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--dsw-radius-xs);
 }
 
 /* 明细加载失败的「重试」按钮：由 HintCard 的 action 挂载，与卡片正文左对齐（间距由
@@ -536,7 +543,7 @@
   border-radius: 999px;
   background: transparent;
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-secondary);
   cursor: pointer;
@@ -606,7 +613,7 @@
   min-width: 0;
   padding: 12px;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 12px;
+  border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-layer-2);
   box-shadow: var(--dsw-shadow-lv1);
   display: flex;
@@ -632,7 +639,7 @@
   }
 
   .table {
-    font-size: 11px;
+    font-size: var(--dsw-font-xxxs-11-font-size);
   }
 
   .table th,
@@ -662,7 +669,7 @@
 }
 
 .tipTitle {
-  font-size: 13px;
+  font-size: var(--dsw-font-xs-13-font-size);
   font-weight: 700;
   line-height: 18px;
   margin-bottom: 10px;
@@ -672,12 +679,12 @@
 }
 
 .tipPill {
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   font-weight: 700;
   letter-spacing: 0.4px;
   opacity: 0.95;
-  background: rgba(255, 255, 255, 0.13);
-  border-radius: 4px;
+  background: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 13%, transparent);
+  border-radius: var(--dsw-radius-xs);
   padding: 1px 5px;
   line-height: 18px;
   white-space: nowrap;
@@ -687,20 +694,20 @@
 }
 
 .tipFooter {
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 14px;
   opacity: 0.45;
   margin-top: 10px;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 6%, transparent);
   padding-top: 7px;
 }
 
 .tipCard {
-  background: rgba(255, 255, 255, 0.07);
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 7%, transparent);
+  border-radius: var(--dsw-radius-sm);
+  border: 1px solid color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 6%, transparent);
   padding: 10px 11px;
   display: flex;
   flex-direction: column;
@@ -725,7 +732,7 @@
 }
 
 .tipAmount {
-  font-size: 16px;
+  font-size: var(--dsw-font-base-16-font-size);
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   line-height: 20px;
@@ -738,7 +745,7 @@
 
 .tipDivider {
   height: 1px;
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 8%, transparent);
 }
 
 .tipRows {
@@ -765,7 +772,7 @@
 }
 
 .tipPoints {
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 14px;
   opacity: 0.6;
   font-variant-numeric: tabular-nums;
@@ -782,7 +789,7 @@
 .tipBarTrack {
   height: 4px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 10%, transparent);
   overflow: hidden;
 }
 
@@ -792,7 +799,7 @@
 }
 
 .tipReset {
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 14px;
   opacity: 0.45;
   font-variant-numeric: tabular-nums;
@@ -851,7 +858,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 18px;
 }
 

@@ -1,7 +1,7 @@
 /**
  * 模型饼图 ModelPieChart：按模型占比的饼图，纯 SVG。
- * 输入为过滤后模型切片，内部计算占比与扇区路径，悬停显示明细。
- * 独立成文件，一个组件一个文件，样式见 ModelPieChart.module.css。
+ * 输入为过滤后模型切片，内部计算占比与扇区路径，悬停显示明细，
+ * 样式见 ModelPieChart.module.css。
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -56,14 +56,14 @@ export function ModelPieChart({
   };
 
   if (slices.length === 0) {
-    return <div className={css.root} style={{ justifyContent: 'center', color: 'var(--dsw-alias-label-tertiary)', fontSize: 12 }}>--</div>;
+    return <div className={`${css.root} ${css.rootEmpty}`}>--</div>;
   }
 
   const activeSlice = tip != null ? slices[tip.slicesIndex] : null;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
-      <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--dsw-alias-label-caption)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{t('table.share')}</div>
+    <div className={css.panelCol}>
+      <div className={css.shareTitle}>{t('table.share')}</div>
       <div className={css.root}>
         <div
           className={css.svgWrap}

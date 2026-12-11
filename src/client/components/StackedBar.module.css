@@ -15,7 +15,7 @@
 }
 
 .title {
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   font-weight: 500;
   color: var(--dsw-alias-label-caption);
   text-transform: uppercase;
@@ -73,11 +73,33 @@
 }
 
 .scroll {
+  position: relative;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
   min-width: 0;
   padding-bottom: 4px;
+}
+
+/* 柱区横向网格线（25%/50%/75%）：静态版式进样式表，位置由变体类区分 */
+.gridLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--dsw-alias-border-l1);
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.gridLine25 { top: 25%; }
+.gridLine50 { top: 50%; }
+.gridLine75 { top: 75%; }
+
+/* 空柱段占位：保持 1px 基线高度，不渲染彩色段 */
+.barEmpty {
+  height: 1px;
+  background: transparent;
 }
 
 .grid {
@@ -136,9 +158,9 @@
   pointer-events: none;
   background: var(--dsw-alias-bg-layer-2);
   border: 1px solid var(--dsw-alias-border-l1);
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm);
   padding: 6px 8px;
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 14px;
   color: var(--dsw-alias-label-primary);
   box-shadow: var(--dsw-shadow-lv2);
@@ -149,7 +171,7 @@
 
 .tipDate {
   font-weight: 600;
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   color: var(--dsw-alias-label-primary);
 }
 
@@ -157,7 +179,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 14px;
 }
 
@@ -184,9 +206,15 @@
   color: var(--dsw-alias-label-primary);
 }
 
+/* 悬浮卡无分段时的空说明行 */
+.tipEmpty {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: var(--dsw-font-xxxs-11-font-size);
+}
+
 .empty {
   padding: 12px 0;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   color: var(--dsw-alias-label-tertiary);
 }

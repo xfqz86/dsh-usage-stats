@@ -1,0 +1,184 @@
+/* 会话声音设置：通道 Tab、六类场景行（音量滑杆 + 音色按钮组）与本地文件行。
+   开关行沿用 SettingsTab.module.css 的 settingRow，本文件只放声音专属布局。 */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+}
+
+.channelTabs {
+  display: flex;
+  gap: 4px;
+  padding: 10px 12px 0;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+
+.channelTab {
+  padding: 6px 12px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  cursor: pointer;
+}
+
+.channelTab:hover {
+  color: var(--dsw-alias-label-primary);
+}
+
+.channelTabOn {
+  color: var(--dsw-alias-label-primary);
+  border-bottom-color: var(--dsw-alias-state-business-primary);
+  font-weight: 600;
+}
+
+.ignoreRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  cursor: pointer;
+}
+
+.ignoreRow:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.eventRow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+
+.eventRow:last-of-type {
+  border-bottom: none;
+}
+
+.eventHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.eventTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: 18px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.range {
+  width: 180px;
+  accent-color: var(--dsw-alias-state-business-primary);
+  cursor: pointer;
+}
+
+.volumeValue {
+  width: 40px;
+  text-align: right;
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  line-height: 16px;
+  color: var(--dsw-alias-label-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.choices {
+  display: inline-flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-sm);
+  overflow: hidden;
+}
+
+.choice {
+  height: 26px;
+  padding: 0 10px;
+  border: none;
+  border-right: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-2);
+  font-family: inherit;
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  line-height: 16px;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+
+.choice:last-child {
+  border-right: none;
+}
+
+.choice:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.choiceOn {
+  background: var(--dsw-alias-state-business-primary);
+  color: var(--dsw-alias-label-primary-foreground);
+}
+
+.choiceOn:hover {
+  background: var(--dsw-alias-state-business-primary);
+}
+
+.choice:focus-visible,
+.channelTab:focus-visible,
+.filePick:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-business-primary);
+  outline-offset: 2px;
+}
+
+.fileRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fileName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  line-height: 16px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.filePick {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  line-height: 16px;
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+}
+
+.filePick:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.fileInput {
+  display: none;
+}

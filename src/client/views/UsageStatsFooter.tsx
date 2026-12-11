@@ -1,6 +1,7 @@
 /**
- * 用量统计的侧边栏底部动作：注册在 `sidebar.footer.action` 插槽的今日统计触发器。
- * 宽列与 56px rail 各有一个整块可点的按钮，点击打开模态窗详情（UsageStatsPanel）。
+ * 注册在 `sidebar.footer.action` 插槽的侧边栏底部动作：今日用量触发件与
+ * Z.ai / OpenCode Go / DeepSeek 三路额度行，宽列与 56px rail 两种形态，
+ * 均可整块点击打开模态窗详情（UsageStatsPanel）。
  *
  * 纵向顺序自上而下为 Z.ai 额度、OpenCode Go 额度、DeepSeek 余额、今日用量：
  * 宽列给出标签与数值行，rail 收窄为迷你芯片；明细与非正常态（未配置、未订阅、
@@ -50,11 +51,11 @@ interface ZaiWindowEntry {
 }
 
 // ---- 额度 tooltip 卡片共用样式与渲染助手，Go、Z.ai 与 DeepSeek 三处共用同一设计语言 ----
-/** 额度档位 → 进度条 / 百分比颜色，与概览磁贴 goFill* 同 token，fallback 与芯片预警色一致。 */
+/** 额度档位 → 进度条 / 百分比颜色，与概览磁贴 goFill* 同 token。 */
 const TIP_LEVEL_COLOR: Record<'ok' | 'warn' | 'over', string> = {
-  ok: 'var(--dsw-alias-state-success-primary, #34c759)',
-  warn: 'var(--dsw-alias-state-warn-primary, #f5a623)',
-  over: 'var(--dsw-alias-state-error-primary, #e5484d)',
+  ok: 'var(--dsw-alias-state-success-primary)',
+  warn: 'var(--dsw-alias-state-warn-primary)',
+  over: 'var(--dsw-alias-state-error-primary)',
 };
 
 /** 余额气泡是否进入正常态：查询成功、接口可用且至少一项币种明细。 */
@@ -249,7 +250,7 @@ export function UsageStatsFooter({ wide, t }: UsageStatsFooterProps) {
               </div>
               <div className={shared.tipDivider} />
               <div className={shared.tipRows}>
-                <BalanceTipRow dot="rgba(255,255,255,0.45)" label={t('deepseek.grantedBalance')} amount={b.grantedBalance} />
+                <BalanceTipRow dot="color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 45%, transparent)" label={t('deepseek.grantedBalance')} amount={b.grantedBalance} />
                 <BalanceTipRow dot="#3fb57a" label={t('deepseek.toppedUpBalance')} amount={b.toppedUpBalance} />
               </div>
             </div>
@@ -351,7 +352,7 @@ export function UsageStatsFooter({ wide, t }: UsageStatsFooterProps) {
               </div>
               <div className={shared.tipDivider} />
               <div className={shared.tipRows}>
-                <BalanceTipRow dot="rgba(255,255,255,0.45)" label={t('deepseek.grantedBalance')} amount={b.grantedBalance} />
+                <BalanceTipRow dot="color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 45%, transparent)" label={t('deepseek.grantedBalance')} amount={b.grantedBalance} />
                 <BalanceTipRow dot="#3fb57a" label={t('deepseek.toppedUpBalance')} amount={b.toppedUpBalance} />
               </div>
             </div>

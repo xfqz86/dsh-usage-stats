@@ -54,7 +54,7 @@
   color: var(--dsw-alias-label-tertiary);
   font: inherit;
   /* 与基座输入区状态行的读数同号：13px 字号再小 1px、行高 20px（同 --dsh-content-font-* 口径）。 */
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 20px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -105,7 +105,7 @@
   border-radius: 999px;
   background: var(--dsw-alias-interactive-bg-hover);
   color: var(--dsw-alias-label-secondary);
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   font-weight: 400;
   line-height: 16px;
   white-space: nowrap;
@@ -124,7 +124,7 @@
   box-shadow: var(--dsw-elevation-prominent);
   border: 0.5px solid var(--dsw-alias-border-l1);
   color: var(--dsw-alias-label-secondary);
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 18px;
   cursor: default;
   max-height: calc(100dvh - 24px);
@@ -161,7 +161,7 @@
   justify-self: end;
   flex: none;
   color: var(--dsw-alias-label-tertiary);
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
@@ -258,7 +258,7 @@
   /* 气泡底恒为深色（两套主题一致），文字用与仓库其它气泡相同的静态白。 */
   color: var(--dsw-static-neutral-bluish-00);
   box-shadow: var(--dsw-elevation-prominent);
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   font-weight: 400;
   line-height: 15px;
   text-align: left;
@@ -278,6 +278,6 @@
 .emptyHint {
   margin-top: 4px;
   color: var(--dsw-alias-label-caption);
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 16px;
 }

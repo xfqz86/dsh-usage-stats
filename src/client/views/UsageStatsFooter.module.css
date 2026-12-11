@@ -19,7 +19,7 @@
 /* 额度行前置标签：说明这一排芯片是 OpenCode Go 订阅额度。 */
 .goLabel {
   flex: none;
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 18px;
   color: var(--dsw-alias-label-tertiary);
   white-space: nowrap;
@@ -46,7 +46,7 @@
   aspect-ratio: 1 / 1;
   padding: 4px 0;
   box-sizing: border-box;
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm);
   color: var(--dsw-alias-label-secondary);
   background: var(--dsw-alias-interactive-bg-hover);
   cursor: default;
@@ -62,7 +62,7 @@
 
 /* 下行：用量百分比，例如 99% */
 .goRailChipPct {
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   font-weight: 600;
   line-height: 14px;
   font-variant-numeric: tabular-nums;
@@ -85,7 +85,7 @@
   height: 18px;
   padding: 0 8px;
   border-radius: 9px;
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 18px;
   color: var(--dsw-alias-label-secondary);
   background: var(--dsw-alias-interactive-bg-hover);
@@ -93,12 +93,12 @@
 }
 
 .goChipWarn {
-  color: var(--dsw-alias-state-warn-primary, #b45309);
+  color: var(--dsw-alias-state-warn-primary);
   background: var(--dsw-alias-interactive-bg-hover);
 }
 
 .goChipOver {
-  color: var(--dsw-alias-state-error-primary, #e5484d);
+  color: var(--dsw-alias-state-error-primary);
   background: var(--dsw-alias-interactive-bg-hover);
 }
 
@@ -119,7 +119,7 @@
   width: 100%;
   padding: 6px 6px 8px;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--dsw-radius-md);
   background: transparent;
   color: var(--dsw-alias-label-primary);
   font: inherit;
@@ -175,7 +175,7 @@
   width: 36px;
   padding: 4px 0;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--dsw-radius-md);
   background: transparent;
   cursor: pointer;
   box-sizing: border-box;
@@ -221,21 +221,21 @@
 
 .badgeTokens {
   color: var(--dsw-alias-label-primary);
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 16px;
   font-variant-numeric: tabular-nums;
 }
 
 .badgeCalls {
   color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 16px;
   font-variant-numeric: tabular-nums;
 }
 
 .badgeErr {
   color: var(--dsw-alias-state-error-primary);
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 16px;
 }
 
@@ -264,15 +264,15 @@
 }
 
 .barCache {
-  background: var(--dsw-alias-state-warn-primary, #f5a623);
+  background: var(--dsw-alias-state-warn-primary);
   border-radius: 3px 0 0 3px;
 }
 
 .barInput {
-  background: var(--dsw-alias-brand-primary, #4d6bfe);
+  background: var(--dsw-alias-brand-primary);
 }
 
 .barOutput {
-  background: var(--dsw-alias-state-success-primary, #34c759);
+  background: var(--dsw-alias-state-success-primary);
   border-radius: 0 3px 3px 0;
 }

@@ -1,31 +1,23 @@
 /**
- * 浏览器端插件偏好存储：绑定服务端 `usage-stats` 插件条目（profile 配置文档里的 Loader 条目）的设置表单。
+ * 浏览器端插件偏好存储：配置类偏好绑定服务端 `usage-stats` 插件条目（profile 配置文档里的 Loader 条目）的设置表单。
  *
- * 偏好的事实来源是 profile 配置文档，浏览器端只是它的一个视图：`apply` 时经
- * `ctx.configForms.get` 取到本条目的表单（attachUsageSettings），组件经
- * subscribeUsageSettings 订阅、经 updateUsageSettings 路径写入显式改过的字段
- * （未改的字段继续跟随 schema 默认值）；取值经 normalizeUsageSettings 归一化并夹取，
- * 表单未就绪（加载中、条目未挂载或部署不支持写入）时回退 USAGE_SETTINGS_DEFAULTS。
- * 点下去先按本地猜测渲染（乐观更新），不等服务端一整圈往返，落盘后对账消掉。
- * 规则表整表写入，不做数组下标级增删，避免并发写时错位。
- *
- * 配置串导入走整份覆盖（replaceUsageSettings）：与默认值相等的字段 unset，其余逐字段 set。
- *
- * 旧版本把偏好存在 localStorage，本模块保留一次性迁移：表单就绪、可写、用户片段不存在时，
- * 把与默认值不同的旧字段写进配置文档并删除旧键；没有可靠落点时保留旧键。
- *
- * 纯逻辑模块，无 React，可单测；React 绑定在 useUsageSettings.ts。
+ * 读写协议、归一化、配置串导入与旧版迁移见 docs/API.md §5；纯逻辑、无 React，可单测，
+ * React 绑定在 hooks/useUsageSettings.ts。
  */
 
 import {
   clampDeepSeekFetchMinutes,
   clampGoFetchMinutes,
+  clampSessionSoundVolume,
   clampZaiFetchMinutes,
   diffFromDefaults,
   normalizeUsageSettings,
+  SESSION_SOUND_VOLUME_FIELDS,
   settingsValueEqual,
   USAGE_SETTINGS_DEFAULTS,
 } from '../utils.ts';
+
+import { adoptLegacyViewPrefs } from './viewPrefs.ts';
 
 import type { UsageSettings } from '../types.ts';
 import type { SettingsPathOpView } from '@deepseek-ai/dsh-api-remotes/client';
@@ -108,6 +100,17 @@ export function readLegacySettings(storage?: Pick<Storage, 'getItem'>): UsageSet
   }
 }
 
+/** 旧键的原始解析值：adoptLegacyViewPrefs 从中挑模型分组与时间范围；无键或坏 JSON 时返回 undefined。 */
+function readLegacySettingsRaw(storage?: Pick<Storage, 'getItem'>): unknown {
+  try {
+    const store = storage ?? (typeof window === 'undefined' ? undefined : window.localStorage);
+    const raw = store?.getItem(LEGACY_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** 删除旧 localStorage 键；存储不可用（隐私模式）时静默忽略。 */
 export function clearLegacySettings(storage?: Pick<Storage, 'removeItem'>): void {
   try {
@@ -123,6 +126,7 @@ function clampOf(field: keyof UsageSettings, value: number): number {
   if (field === 'goFetchMinutes') return clampGoFetchMinutes(value);
   if (field === 'deepseekFetchMinutes') return clampDeepSeekFetchMinutes(value);
   if (field === 'zaiFetchMinutes') return clampZaiFetchMinutes(value);
+  if (SESSION_SOUND_VOLUME_FIELDS.includes(field)) return clampSessionSoundVolume(value);
   return value;
 }
 
@@ -205,6 +209,9 @@ export async function migrateLegacySettings(
   storage?: Pick<Storage, 'getItem' | 'removeItem'>,
   timeoutMs = 10_000,
 ): Promise<boolean> {
+  // 旧键里还带着上一版的模型分组与时间范围（现在属于浏览器本地视图偏好）：先种进去，
+  // 本地已有显式值时 adopt 自己跳过，再按原流程迁移其余配置类字段。
+  adoptLegacyViewPrefs(readLegacySettingsRaw(storage));
   const legacy = readLegacySettings(storage);
   if (legacy === null) return false;
   const snapshot = await settleUsageSettings(bound, timeoutMs);

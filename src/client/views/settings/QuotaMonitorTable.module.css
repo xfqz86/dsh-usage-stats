@@ -7,7 +7,7 @@
 .card {
   overflow: hidden;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 12px;
+  border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-layer-2);
   box-shadow: var(--dsw-shadow-lv1);
 }
@@ -36,7 +36,7 @@
 }
 
 .headTitle {
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   font-weight: 600;
   line-height: 16px;
   color: var(--dsw-alias-label-primary);
@@ -49,7 +49,7 @@
   padding: 2px 6px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 14%, transparent);
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 14px;
   color: var(--dsw-alias-label-tertiary);
   font-variant-numeric: tabular-nums;
@@ -83,7 +83,7 @@
 
 /* 表头：说明性小标签，caption 档只在表头/分区标题这类位置用（docs/STYLE.md §8） */
 .table thead th {
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   font-weight: 500;
   line-height: 14px;
   color: var(--dsw-alias-label-caption);
@@ -124,7 +124,7 @@
 
 .itemName {
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 18px;
   color: var(--dsw-alias-label-primary);
   text-overflow: ellipsis;
@@ -133,7 +133,7 @@
 
 .itemSub {
   overflow: hidden;
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-tertiary);
   text-overflow: ellipsis;
@@ -176,10 +176,10 @@
   width: 52px;
   padding: 4px 6px;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-bg-layer-2);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-primary);
   text-align: center;
@@ -196,7 +196,7 @@
 }
 
 .intervalUnit {
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-tertiary);
   white-space: nowrap;
@@ -206,7 +206,7 @@
 .hint {
   padding: 8px 12px;
   border-top: 1px solid var(--dsw-alias-border-l1);
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-tertiary);
 }

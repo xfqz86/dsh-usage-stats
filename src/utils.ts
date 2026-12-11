@@ -8,7 +8,7 @@
  * harness 包（会破坏另一端 bundle；import type 构建时剥离）。聚合与账本、日志发现、
  * 客户端图表几何仍留在各自模块。
  */
-import type { ModelGroupMode, ModelRedirect, GoWindow, TimeRange, UsageSettings, UsageAgg } from './types.ts';
+import type { ModelRedirect, GoWindow, SessionSoundChannel, SessionSoundEvent, SessionSoundName, UsageSettings, UsageAgg } from './types.ts';
 
 /** 时间戳对应的本地零点，避免 UTC 漂移，host 折叠与会话图共用同一套日划分。 */
 export function startOfDay(timeMs: number): number {
@@ -196,6 +196,103 @@ export const ZAI_FETCH_MIN_MINUTES = 3;
 export const ZAI_FETCH_DEFAULT_MINUTES = 5;
 /** 模型统计重定向规则条数上限：约束浏览器端归并成本与偏好文档体积。 */
 export const MODEL_REDIRECT_MAX_RULES = 50;
+/** 会话声音音量下限（百分比）：0 即不响，与关闭开关等效。 */
+export const SESSION_SOUND_VOLUME_MIN = 0;
+/** 会话声音音量上限（百分比）：允许放大到原音量的三倍。 */
+export const SESSION_SOUND_VOLUME_MAX = 300;
+/** 会话声音音量默认值（百分比）。 */
+export const SESSION_SOUND_VOLUME_DEFAULT = 100;
+/** 一个场景可选的全部声音（内置合成音 + 静音 + 本地文件），偏好里只认这些取值。 */
+export const SESSION_SOUND_NAMES: readonly SessionSoundName[] = ['ding', 'chime', 'bell', 'complete', 'success', 'none', 'local'];
+/** 主 Agent 六类场景的默认音色（琶音报完成、叮咚待介入、风铃报受阻、铃铛报失败）。 */
+export const SESSION_SOUND_DEFAULTS: Readonly<Record<SessionSoundEvent, SessionSoundName>> = {
+  completion: 'complete',
+  approval: 'ding',
+  question: 'ding',
+  planReview: 'ding',
+  goalBlocked: 'chime',
+  failure: 'bell',
+};
+/** 子代理通道六类场景默认全部静音：并行委派时不吵，想听再逐个打开。 */
+export const SUBAGENT_SOUND_DEFAULTS: Readonly<Record<SessionSoundEvent, SessionSoundName>> = {
+  completion: 'none',
+  approval: 'none',
+  question: 'none',
+  planReview: 'none',
+  goalBlocked: 'none',
+  failure: 'none',
+};
+
+/** 十二个音量字段（主 / 子代理由六类场景）：写入前统一夹到 0..300。 */
+export const SESSION_SOUND_VOLUME_FIELDS: readonly (keyof UsageSettings)[] = [
+  'sessionSoundCompletionVolume',
+  'sessionSoundApprovalVolume',
+  'sessionSoundQuestionVolume',
+  'sessionSoundPlanReviewVolume',
+  'sessionSoundGoalBlockedVolume',
+  'sessionSoundFailureVolume',
+  'subagentSoundCompletionVolume',
+  'subagentSoundApprovalVolume',
+  'subagentSoundQuestionVolume',
+  'subagentSoundPlanReviewVolume',
+  'subagentSoundGoalBlockedVolume',
+  'subagentSoundFailureVolume',
+];
+
+/**
+ * 主 / 子代理两个通道的字段表：场景 → 声音字段与音量字段。
+ * 十二组配置在 schema、默认值、设置页与播放端都按这张表对齐（test/pure.mjs 断言字段存在）。
+ */
+export const SOUND_SETTING_FIELDS: Readonly<Record<SessionSoundChannel, Readonly<Record<SessionSoundEvent, {
+  readonly sound: keyof UsageSettings
+  readonly volume: keyof UsageSettings
+}>>>> = {
+  main: {
+    completion: { sound: 'sessionSoundCompletionSound', volume: 'sessionSoundCompletionVolume' },
+    approval: { sound: 'sessionSoundApprovalSound', volume: 'sessionSoundApprovalVolume' },
+    question: { sound: 'sessionSoundQuestionSound', volume: 'sessionSoundQuestionVolume' },
+    planReview: { sound: 'sessionSoundPlanReviewSound', volume: 'sessionSoundPlanReviewVolume' },
+    goalBlocked: { sound: 'sessionSoundGoalBlockedSound', volume: 'sessionSoundGoalBlockedVolume' },
+    failure: { sound: 'sessionSoundFailureSound', volume: 'sessionSoundFailureVolume' },
+  },
+  subagent: {
+    completion: { sound: 'subagentSoundCompletionSound', volume: 'subagentSoundCompletionVolume' },
+    approval: { sound: 'subagentSoundApprovalSound', volume: 'subagentSoundApprovalVolume' },
+    question: { sound: 'subagentSoundQuestionSound', volume: 'subagentSoundQuestionVolume' },
+    planReview: { sound: 'subagentSoundPlanReviewSound', volume: 'subagentSoundPlanReviewVolume' },
+    goalBlocked: { sound: 'subagentSoundGoalBlockedSound', volume: 'subagentSoundGoalBlockedVolume' },
+    failure: { sound: 'subagentSoundFailureSound', volume: 'subagentSoundFailureVolume' },
+  },
+};
+
+/**
+ * 读某通道某场景当前的声音与音量：声音经取值校验，音量按有限数兜底。
+ * @param settings - 当前偏好。
+ * @param channel - 主 Agent 或子代理。
+ * @param event - 六类场景之一。
+ */
+export function soundSettingOf(
+  settings: UsageSettings,
+  channel: SessionSoundChannel,
+  event: SessionSoundEvent,
+): { name: SessionSoundName; volume: number } {
+  const fields = SOUND_SETTING_FIELDS[channel][event];
+  const volume = settings[fields.volume];
+  return {
+    name: normalizeSessionSoundName(settings[fields.sound], 'none'),
+    volume: typeof volume === 'number' && Number.isFinite(volume) ? volume : SESSION_SOUND_VOLUME_DEFAULT,
+  };
+}
+
+/**
+ * 音色取值校验：只收 SESSION_SOUND_NAMES 里的值，其余（旧字段、手改文档）回退默认值。
+ * 归一化对象是插件条目的解析值，坏形状不应让整份偏好失效。
+ */
+export function normalizeSessionSoundName(value: unknown, fallback: SessionSoundName): SessionSoundName {
+  return typeof value === 'string' && (SESSION_SOUND_NAMES as readonly string[]).includes(value)
+    ? (value as SessionSoundName)
+    : fallback;
+}
 
 /** 偏好默认值：插件条目未覆盖的字段、取值尚未到达浏览器时都用它。 */
 export const USAGE_SETTINGS_DEFAULTS: UsageSettings = {
@@ -210,9 +307,33 @@ export const USAGE_SETTINGS_DEFAULTS: UsageSettings = {
   zaiFetchMinutes: ZAI_FETCH_DEFAULT_MINUTES,
   showSessionId: true,
   modelSpeedEnabled: true,
+  sessionSoundEnabled: true,
+  sessionSoundIgnoreSubagent: false,
+  sessionSoundCompletionSound: SESSION_SOUND_DEFAULTS.completion,
+  sessionSoundCompletionVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  sessionSoundApprovalSound: SESSION_SOUND_DEFAULTS.approval,
+  sessionSoundApprovalVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  sessionSoundQuestionSound: SESSION_SOUND_DEFAULTS.question,
+  sessionSoundQuestionVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  sessionSoundPlanReviewSound: SESSION_SOUND_DEFAULTS.planReview,
+  sessionSoundPlanReviewVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  sessionSoundGoalBlockedSound: SESSION_SOUND_DEFAULTS.goalBlocked,
+  sessionSoundGoalBlockedVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  sessionSoundFailureSound: SESSION_SOUND_DEFAULTS.failure,
+  sessionSoundFailureVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  subagentSoundCompletionSound: SUBAGENT_SOUND_DEFAULTS.completion,
+  subagentSoundCompletionVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  subagentSoundApprovalSound: SUBAGENT_SOUND_DEFAULTS.approval,
+  subagentSoundApprovalVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  subagentSoundQuestionSound: SUBAGENT_SOUND_DEFAULTS.question,
+  subagentSoundQuestionVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  subagentSoundPlanReviewSound: SUBAGENT_SOUND_DEFAULTS.planReview,
+  subagentSoundPlanReviewVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  subagentSoundGoalBlockedSound: SUBAGENT_SOUND_DEFAULTS.goalBlocked,
+  subagentSoundGoalBlockedVolume: SESSION_SOUND_VOLUME_DEFAULT,
+  subagentSoundFailureSound: SUBAGENT_SOUND_DEFAULTS.failure,
+  subagentSoundFailureVolume: SESSION_SOUND_VOLUME_DEFAULT,
   modelRedirects: [],
-  modelGroupMode: 'none',
-  timeRange: '365d',
 };
 
 /**
@@ -259,6 +380,14 @@ export function clampZaiFetchMinutes(value: number): number {
 }
 
 /**
+ * 把任意数值夹成合法会话声音音量：整数百分比 0..300，非法值回退为默认值。
+ * 超过 100% 是放大而非非法值——播放端按百分比放大增益，见 docs/ARCHITECTURE.md §8。
+ */
+export function clampSessionSoundVolume(value: number): number {
+  return clamp(Math.round(Number.isFinite(value) ? value : SESSION_SOUND_VOLUME_DEFAULT), SESSION_SOUND_VOLUME_MIN, SESSION_SOUND_VOLUME_MAX);
+}
+
+/**
  * 模型统计重定向规则归一化：只收数组，元素必须是对象，四个字段取字符串并去首尾空白，
  * 非字符串字段记空串；四项全空的条目是编辑器里的空行，直接丢弃；半填的保留
  * （界面继续填，归并时按 isCompleteRedirect 跳过）；超过上限截断。
@@ -298,30 +427,48 @@ export function isCompleteRedirect(rule: ModelRedirect): boolean {
 export function normalizeUsageSettings(raw: Partial<UsageSettings> | null | undefined): UsageSettings {
   const src = raw ?? {};
   const bool = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback);
-  const minutes = (v: unknown, clamp: (n: number) => number, fallback: number): number =>
+  const clamped = (v: unknown, clamp: (n: number) => number, fallback: number): number =>
     (typeof v === 'number' && Number.isFinite(v) ? clamp(v) : fallback);
-  // 模型表分组记忆：只收三值之一，非法回落 'none'，与间隔夹取同式的字段级校验。
-  const groupMode = (v: unknown): ModelGroupMode =>
-    (v === 'none' || v === 'provider' || v === 'model' ? v : USAGE_SETTINGS_DEFAULTS.modelGroupMode);
-  // 时间范围记忆：只收七值之一，非法回落 '365d'，与间隔夹取同式的字段级校验。
-  const range = (v: unknown): TimeRange =>
-    (v === '7d' || v === '14d' || v === '30d' || v === '90d' || v === '180d' || v === '365d' || v === 'all'
-      ? v
-      : USAGE_SETTINGS_DEFAULTS.timeRange);
+  const volume = (v: unknown, fallback: number): number => clamped(v, clampSessionSoundVolume, fallback);
+  const sound = (v: unknown, fallback: SessionSoundName): SessionSoundName => normalizeSessionSoundName(v, fallback);
   return {
     goEnabled: bool(src.goEnabled, USAGE_SETTINGS_DEFAULTS.goEnabled),
     showGoInSidebar: bool(src.showGoInSidebar, USAGE_SETTINGS_DEFAULTS.showGoInSidebar),
-    goFetchMinutes: minutes(src.goFetchMinutes, clampGoFetchMinutes, USAGE_SETTINGS_DEFAULTS.goFetchMinutes),
+    goFetchMinutes: clamped(src.goFetchMinutes, clampGoFetchMinutes, USAGE_SETTINGS_DEFAULTS.goFetchMinutes),
     deepseekEnabled: bool(src.deepseekEnabled, USAGE_SETTINGS_DEFAULTS.deepseekEnabled),
     showDeepSeekInSidebar: bool(src.showDeepSeekInSidebar, USAGE_SETTINGS_DEFAULTS.showDeepSeekInSidebar),
-    deepseekFetchMinutes: minutes(src.deepseekFetchMinutes, clampDeepSeekFetchMinutes, USAGE_SETTINGS_DEFAULTS.deepseekFetchMinutes),
+    deepseekFetchMinutes: clamped(src.deepseekFetchMinutes, clampDeepSeekFetchMinutes, USAGE_SETTINGS_DEFAULTS.deepseekFetchMinutes),
     zaiEnabled: bool(src.zaiEnabled, USAGE_SETTINGS_DEFAULTS.zaiEnabled),
     showZaiInSidebar: bool(src.showZaiInSidebar, USAGE_SETTINGS_DEFAULTS.showZaiInSidebar),
-    zaiFetchMinutes: minutes(src.zaiFetchMinutes, clampZaiFetchMinutes, USAGE_SETTINGS_DEFAULTS.zaiFetchMinutes),
+    zaiFetchMinutes: clamped(src.zaiFetchMinutes, clampZaiFetchMinutes, USAGE_SETTINGS_DEFAULTS.zaiFetchMinutes),
     showSessionId: bool(src.showSessionId, USAGE_SETTINGS_DEFAULTS.showSessionId),
     modelSpeedEnabled: bool(src.modelSpeedEnabled, USAGE_SETTINGS_DEFAULTS.modelSpeedEnabled),
+    sessionSoundEnabled: bool(src.sessionSoundEnabled, USAGE_SETTINGS_DEFAULTS.sessionSoundEnabled),
+    sessionSoundIgnoreSubagent: bool(src.sessionSoundIgnoreSubagent, USAGE_SETTINGS_DEFAULTS.sessionSoundIgnoreSubagent),
+    sessionSoundCompletionSound: sound(src.sessionSoundCompletionSound, USAGE_SETTINGS_DEFAULTS.sessionSoundCompletionSound),
+    sessionSoundCompletionVolume: volume(src.sessionSoundCompletionVolume, USAGE_SETTINGS_DEFAULTS.sessionSoundCompletionVolume),
+    sessionSoundApprovalSound: sound(src.sessionSoundApprovalSound, USAGE_SETTINGS_DEFAULTS.sessionSoundApprovalSound),
+    sessionSoundApprovalVolume: volume(src.sessionSoundApprovalVolume, USAGE_SETTINGS_DEFAULTS.sessionSoundApprovalVolume),
+    sessionSoundQuestionSound: sound(src.sessionSoundQuestionSound, USAGE_SETTINGS_DEFAULTS.sessionSoundQuestionSound),
+    sessionSoundQuestionVolume: volume(src.sessionSoundQuestionVolume, USAGE_SETTINGS_DEFAULTS.sessionSoundQuestionVolume),
+    sessionSoundPlanReviewSound: sound(src.sessionSoundPlanReviewSound, USAGE_SETTINGS_DEFAULTS.sessionSoundPlanReviewSound),
+    sessionSoundPlanReviewVolume: volume(src.sessionSoundPlanReviewVolume, USAGE_SETTINGS_DEFAULTS.sessionSoundPlanReviewVolume),
+    sessionSoundGoalBlockedSound: sound(src.sessionSoundGoalBlockedSound, USAGE_SETTINGS_DEFAULTS.sessionSoundGoalBlockedSound),
+    sessionSoundGoalBlockedVolume: volume(src.sessionSoundGoalBlockedVolume, USAGE_SETTINGS_DEFAULTS.sessionSoundGoalBlockedVolume),
+    sessionSoundFailureSound: sound(src.sessionSoundFailureSound, USAGE_SETTINGS_DEFAULTS.sessionSoundFailureSound),
+    sessionSoundFailureVolume: volume(src.sessionSoundFailureVolume, USAGE_SETTINGS_DEFAULTS.sessionSoundFailureVolume),
+    subagentSoundCompletionSound: sound(src.subagentSoundCompletionSound, USAGE_SETTINGS_DEFAULTS.subagentSoundCompletionSound),
+    subagentSoundCompletionVolume: volume(src.subagentSoundCompletionVolume, USAGE_SETTINGS_DEFAULTS.subagentSoundCompletionVolume),
+    subagentSoundApprovalSound: sound(src.subagentSoundApprovalSound, USAGE_SETTINGS_DEFAULTS.subagentSoundApprovalSound),
+    subagentSoundApprovalVolume: volume(src.subagentSoundApprovalVolume, USAGE_SETTINGS_DEFAULTS.subagentSoundApprovalVolume),
+    subagentSoundQuestionSound: sound(src.subagentSoundQuestionSound, USAGE_SETTINGS_DEFAULTS.subagentSoundQuestionSound),
+    subagentSoundQuestionVolume: volume(src.subagentSoundQuestionVolume, USAGE_SETTINGS_DEFAULTS.subagentSoundQuestionVolume),
+    subagentSoundPlanReviewSound: sound(src.subagentSoundPlanReviewSound, USAGE_SETTINGS_DEFAULTS.subagentSoundPlanReviewSound),
+    subagentSoundPlanReviewVolume: volume(src.subagentSoundPlanReviewVolume, USAGE_SETTINGS_DEFAULTS.subagentSoundPlanReviewVolume),
+    subagentSoundGoalBlockedSound: sound(src.subagentSoundGoalBlockedSound, USAGE_SETTINGS_DEFAULTS.subagentSoundGoalBlockedSound),
+    subagentSoundGoalBlockedVolume: volume(src.subagentSoundGoalBlockedVolume, USAGE_SETTINGS_DEFAULTS.subagentSoundGoalBlockedVolume),
+    subagentSoundFailureSound: sound(src.subagentSoundFailureSound, USAGE_SETTINGS_DEFAULTS.subagentSoundFailureSound),
+    subagentSoundFailureVolume: volume(src.subagentSoundFailureVolume, USAGE_SETTINGS_DEFAULTS.subagentSoundFailureVolume),
     modelRedirects: normalizeModelRedirects(src.modelRedirects),
-    modelGroupMode: groupMode(src.modelGroupMode),
-    timeRange: range(src.timeRange),
   };
 }

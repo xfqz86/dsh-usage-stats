@@ -3,7 +3,7 @@
 /* .section* / .empty 等基元见 UsageStatsCommon.module.css。 */
 
 .heatTitle {
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 18px;
   font-weight: 500;
   color: var(--dsw-alias-label-primary);

@@ -73,7 +73,7 @@
   min-width: 0;
   padding: 8px 10px;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 12px;
+  border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-layer-2);
   box-shadow: var(--dsw-shadow-lv1);
 }
@@ -167,7 +167,7 @@
 .goLabel {
   flex: 1;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   color: var(--dsw-alias-label-secondary);
   white-space: nowrap;
   overflow: hidden;
@@ -197,26 +197,26 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--dsw-alias-state-success-primary, #34c759);
+  background: var(--dsw-alias-state-success-primary);
 }
 
 .goFillWarn {
-  background: var(--dsw-alias-state-warn-primary, #f5a623);
+  background: var(--dsw-alias-state-warn-primary);
 }
 
 .goFillOver {
-  background: var(--dsw-alias-state-error-primary, #e5484d);
+  background: var(--dsw-alias-state-error-primary);
 }
 
 .goPct {
   flex: none;
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   font-variant-numeric: tabular-nums;
   color: var(--dsw-alias-label-primary);
 }
 
 .goPctWarn {
-  color: var(--dsw-alias-state-warn-primary, #b45309);
+  color: var(--dsw-alias-state-warn-primary);
 }
 
 .goPctOver {
@@ -248,13 +248,13 @@
 }
 
 .deepseekCurrency {
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   color: var(--dsw-alias-label-secondary);
   white-space: nowrap;
 }
 
 .deepseekAmount {
-  font-size: 14px;
+  font-size: var(--dsw-font-s-14-font-size);
   font-weight: 600;
   line-height: 18px;
   color: var(--dsw-alias-label-primary);
@@ -275,13 +275,42 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 14px;
   color: var(--dsw-alias-label-tertiary);
 }
 
 .deepseekDetailLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   white-space: nowrap;
+}
+
+/* 余额明细圆点：赠送三级文字色带 60% 透明度、充值绿（与原内联行内样式逐值一致） */
+.detailDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--dsw-alias-label-tertiary);
+  opacity: 0.6;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.detailDotOn {
+  background: #3fb57a;
+  opacity: 1;
+}
+
+/* Z.ai 订阅计划名：单行省略，最大宽度与磁贴标题行共同收口 */
+.goPlanName {
+  font-size: 10px;
+  color: var(--dsw-alias-label-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 120px;
 }
 
 .deepseekDetailValue {

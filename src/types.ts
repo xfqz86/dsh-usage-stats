@@ -169,11 +169,10 @@ export interface DateDetail {
 
 /**
  * usageStats/sessionDetail 请求：按会话集合取一条会话明细。
- * 集合由客户端界定——会话页所点行的折叠分组（主会话 + `groupSessions` 展平的全部子代理），
- * 与服务端各自按父子关系重建子树相比，只有这样才能与「行数字」同源（见 docs/API.md §2.3）。
+ * 集合由客户端界定（所点行的折叠分组），协议见 docs/API.md §2.3。
  */
 export interface SessionDetailRequest {
-  /** 该行折叠集合的会话 id（主会话 + 展平的全部子代理）；顺序无关、重复无效、未知 id 按 0 计。 */
+  /** 该行折叠集合的会话 id（主会话 + 展平的全部子代理）。 */
   sessionIds: string[]
 }
 
@@ -346,6 +345,22 @@ export interface ModelRedirect {
 /** 模型表分组模式：三处模型表共用同一记忆，不分组/按厂商/按模型名。 */
 export type ModelGroupMode = 'none' | 'provider' | 'model';
 
+/**
+ * 会话声音场景：完成 / 审批 / 提问 / 计划评审 / 目标受阻 / 失败，主 Agent 与子代理各一套。
+ * 场景与检测来源的对应关系见 docs/ARCHITECTURE.md §8。
+ */
+export type SessionSoundEvent = 'completion' | 'approval' | 'question' | 'planReview' | 'goalBlocked' | 'failure';
+
+/** 会话声音的两个独立通道：主 Agent 与子代理，各自六类场景、各自声音与音量。 */
+export type SessionSoundChannel = 'main' | 'subagent';
+
+/**
+ * 一个场景可选的声音：五种内置合成音、静音与本地文件。
+ * `local` 选中后具体文件存在当前浏览器的 IndexedDB 里（见 src/client/soundFiles.ts），
+ * 配置文档只记这个选择；换浏览器没有文件时该场景静音。
+ */
+export type SessionSoundName = 'ding' | 'chime' | 'bell' | 'complete' | 'success' | 'none' | 'local';
+
 /** 时间范围：模型页与日期页共用同一记忆，与日期范围同档，默认 1 年。 */
 export type TimeRange = '7d' | '14d' | '30d' | '90d' | '180d' | '365d' | 'all';
 
@@ -378,13 +393,39 @@ export interface UsageSettings {
   showSessionId: boolean
   /** 是否在输入区状态行展示本会话的模型速度读数（平均 TTFT / ATPS），默认开启。 */
   modelSpeedEnabled: boolean
+  /** 会话声音总开关：六类场景按下面的声音与音量播放提示音，默认开启。 */
+  sessionSoundEnabled: boolean
+  /** 忽略子代理事件：打开后子代理通道全部静音，不必逐场景改。 */
+  sessionSoundIgnoreSubagent: boolean
+  /** 主 Agent：场景声音与音量（0..300%，0 与静音等效）。 */
+  sessionSoundCompletionSound: SessionSoundName
+  sessionSoundCompletionVolume: number
+  sessionSoundApprovalSound: SessionSoundName
+  sessionSoundApprovalVolume: number
+  sessionSoundQuestionSound: SessionSoundName
+  sessionSoundQuestionVolume: number
+  sessionSoundPlanReviewSound: SessionSoundName
+  sessionSoundPlanReviewVolume: number
+  sessionSoundGoalBlockedSound: SessionSoundName
+  sessionSoundGoalBlockedVolume: number
+  sessionSoundFailureSound: SessionSoundName
+  sessionSoundFailureVolume: number
+  /** 子代理：同六类场景，默认全部静音，独立于主 Agent 配置。 */
+  subagentSoundCompletionSound: SessionSoundName
+  subagentSoundCompletionVolume: number
+  subagentSoundApprovalSound: SessionSoundName
+  subagentSoundApprovalVolume: number
+  subagentSoundQuestionSound: SessionSoundName
+  subagentSoundQuestionVolume: number
+  subagentSoundPlanReviewSound: SessionSoundName
+  subagentSoundPlanReviewVolume: number
+  subagentSoundGoalBlockedSound: SessionSoundName
+  subagentSoundGoalBlockedVolume: number
+  subagentSoundFailureSound: SessionSoundName
+  subagentSoundFailureVolume: number
   /**
    * 模型统计重定向规则：按顺序匹配来源（同一来源只有最上面一条生效），
    * 由浏览器端在模型页与日期、会话明细的按模型表归并，见 `src/client/stats.ts` 的 redirectModels。
    */
   modelRedirects: ModelRedirect[]
-  /** 模型表分组记忆：三处模型表（模型页与日期、会话明细）共用同一分组选择。 */
-  modelGroupMode: ModelGroupMode
-  /** 时间范围记忆：模型页与日期页共用同一选择。 */
-  timeRange: TimeRange
 }

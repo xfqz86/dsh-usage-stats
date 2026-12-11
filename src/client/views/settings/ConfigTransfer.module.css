@@ -28,7 +28,7 @@
 }
 
 .blockTitle {
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   font-weight: 600;
   line-height: 16px;
   color: var(--dsw-alias-label-primary);
@@ -49,10 +49,10 @@
   gap: 6px;
   padding: 6px 12px;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm);
   background: transparent;
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
@@ -82,9 +82,9 @@
   box-sizing: border-box;
   padding: 6px 8px;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-bg-layer-2);
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 18px;
   color: var(--dsw-alias-label-primary);
   resize: vertical;
@@ -131,18 +131,18 @@
   gap: 6px;
   padding: 8px 10px;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm);
   background: transparent;
 }
 
 .previewText {
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 18px;
   color: var(--dsw-alias-label-primary);
 }
 
 .previewMeta {
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: 16px;
   color: var(--dsw-alias-label-tertiary);
 }
@@ -150,7 +150,7 @@
 /* 内联反馈（已复制 / 导入成功）：成功色，紧跟操作行下方 */
 .feedback {
   align-self: flex-start;
-  font-size: 12px;
+  font-size: var(--dsw-font-xxs-12-font-size);
   line-height: 18px;
   color: var(--dsw-alias-state-success-primary);
 }

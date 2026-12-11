@@ -9,7 +9,7 @@
   padding: 1px 6px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 14%, transparent);
-  font-size: 11px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
   font-weight: 400;
   line-height: 16px;
   color: var(--dsw-alias-label-tertiary);

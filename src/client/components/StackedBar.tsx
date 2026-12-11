@@ -164,7 +164,7 @@ export function StackedBar(props: StackedBarProps) {
   // 柱段渲染：抽提为函数避免嵌套三元
   const renderSegments = (day: (typeof days)[number]) => {
     if (day.segments.length === 0) {
-      return <span style={{ height: 1, background: 'transparent' }} />;
+      return <span className={css.barEmpty} />;
     }
     if (isDate) {
       return (day.segments as { key: string; label: string; value: number; color: string }[]).map((seg) => {
@@ -181,7 +181,7 @@ export function StackedBar(props: StackedBarProps) {
     return (day.segments as { provider: string; model: string; total: number }[]).map((seg) => {
       const h = max > 0 ? (seg.total / max) * H : 0;
       // 兜底色：colorMap 缺项理论上不出现时用中性 token，保持主题一致。
-      const color = getModelColor(seg.provider, seg.model) ?? 'var(--dsw-alias-label-tertiary, #8a8a8a)';
+      const color = getModelColor(seg.provider, seg.model) ?? 'var(--dsw-alias-label-tertiary)';
       return (
         <span
           key={joinModelKey(seg.provider, seg.model)}
@@ -243,7 +243,7 @@ export function StackedBar(props: StackedBarProps) {
             cy={q.y}
             r={2}
             fill={HIT_RATE_COLOR}
-            stroke="var(--dsw-alias-bg-base, #fff)"
+            stroke="var(--dsw-alias-bg-base)"
             strokeWidth={1}
           />
         ))}
@@ -259,7 +259,7 @@ export function StackedBar(props: StackedBarProps) {
           {renderLegend()}
         </span>
       </div>
-      <div className={css.scroll} ref={wrapRef} onMouseLeave={() => setTip(null)} style={{ position: 'relative' }}>
+      <div className={css.scroll} ref={wrapRef} onMouseLeave={() => setTip(null)}>
         <div className={css.grid}>
           {days.map((day, idx) => (
             <div
@@ -275,9 +275,9 @@ export function StackedBar(props: StackedBarProps) {
             </div>
           ))}
           {/* 网格线，位置 25%、50%、75% */}
-          <div style={{ position: 'absolute', left: 0, right: 0, top: '25%', height: 1, background: 'var(--dsw-alias-border-l1)', opacity: 0.35, pointerEvents: 'none' }} />
-          <div style={{ position: 'absolute', left: 0, right: 0, top: '50%', height: 1, background: 'var(--dsw-alias-border-l1)', opacity: 0.35, pointerEvents: 'none' }} />
-          <div style={{ position: 'absolute', left: 0, right: 0, top: '75%', height: 1, background: 'var(--dsw-alias-border-l1)', opacity: 0.35, pointerEvents: 'none' }} />
+          <div className={`${css.gridLine} ${css.gridLine25}`} />
+          <div className={`${css.gridLine} ${css.gridLine50}`} />
+          <div className={`${css.gridLine} ${css.gridLine75}`} />
           {renderHitRateOverlay()}
         </div>
         <div className={css.axis}>
@@ -306,7 +306,7 @@ export function StackedBar(props: StackedBarProps) {
               <>
                 <div className={css.tipDate}>{t('dates.tipFull', { date: new Date((tipDay as { t: number; total: number; calls: number }).t).toLocaleDateString(), total: fmtFull((tipDay as { total: number }).total), calls: fmtFull((tipDay as { calls: number }).calls) })}</div>
                 {tipDay.segments.length === 0 ? (
-                  <div style={{ color: 'var(--dsw-alias-label-tertiary)', fontSize: 11 }}>—</div>
+                  <div className={css.tipEmpty}>—</div>
                 ) : (
                   (tipDay.segments as { key: string; label: string; value: number; color: string }[]).map((seg) => (
                     <div key={seg.key} className={css.tipRow}>
@@ -326,7 +326,7 @@ export function StackedBar(props: StackedBarProps) {
               <>
                 <div className={css.tipDate}>{new Date(tipDay.t).toLocaleDateString()} · {fmtFull((tipDay as { total: number }).total)} tokens</div>
                 {tipDay.segments.length === 0 ? (
-                  <div style={{ color: 'var(--dsw-alias-label-tertiary)', fontSize: 11 }}>—</div>
+                  <div className={css.tipEmpty}>—</div>
                 ) : (
                   (tipDay.segments as { provider: string; model: string; total: number }[]).map((seg) => (
                     <div key={joinModelKey(seg.provider, seg.model)} className={css.tipRow}>
