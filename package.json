@@ -1,6 +1,6 @@
 {
   "name": "@xfqz86/dsh-usage-stats",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "DSH web plugin: token usage stats in the sidebar footer — today badge opening a tabbed panel (overview, daily trend + heatmap, per-model and per-session breakdowns with drill-down) plus DeepSeek / OpenCode Go / Z.ai quota monitoring; per-session TTFT/ATPS readings in the composer",
   "icon": "icon.svg",
   "type": "module",
@@ -26,7 +26,8 @@
     "docs/DETAIL.en.md"
   ],
   "engines": {
-    "node": "^22.19.0 || >=24.0.0"
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": ">=0.1.7-alpha.1 <0.2.0-0 || >=0.2.0-0 <0.3.0-0"
   },
   "dsh": {
     "client": {
@@ -34,6 +35,7 @@
         "@deepseek-ai/dsh-api-session-controller",
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-session",
         "@deepseek-ai/dsh-client-ui-settings",
         "@deepseek-ai/dsh-client-ui-slots"
       ],
@@ -49,13 +51,13 @@
     "url": "git+https://github.com/xfqz86/dsh-usage-stats.git"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-home-paths": "0.1.7-alpha.1 || 0.1.7-alpha.2 || 0.1.7-rc.1 || 0.1.7-rc.2 || >=0.2.0-rc.1 <0.3.0-0",
-    "@deepseek-ai/schemastery": "3.18.3",
-    "yaml": "^2.9.0"
+    "@deepseek-ai/dsh-home-paths": ">=0.1.7-alpha.1 <0.2.0-0 || >=0.2.0-0 <0.3.0-0",
+    "@deepseek-ai/schemastery": "3.19.0",
+    "yaml": "^2.9.1"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.3",
-    "@deepseek-ai/dsh-credentials": ">=0.1.7-alpha.1 <0.3.0",
-    "@deepseek-ai/dsh-typert-protocol": ">=0.1.7-alpha.1 <0.3.0"
+    "@deepseek-ai/dsh-credentials": ">=0.1.7-alpha.1 <0.2.0-0 || >=0.2.0-0 <0.3.0-0",
+    "@deepseek-ai/dsh-typert-protocol": ">=0.1.7-alpha.1 <0.2.0-0 || >=0.2.0-0 <0.3.0-0"
   }
 }
