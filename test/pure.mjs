@@ -1770,10 +1770,13 @@ describe('偏好设置：归一化与写入操作', () => {
     assert.equal(SESSION_SOUND_VOLUME_DEFAULT, 100);
     assert.equal(SESSION_SOUND_VOLUME_MIN, 0);
     assert.equal(SESSION_SOUND_VOLUME_MAX, 300);
-    // 六类场景的默认音色
-    assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundCompletionSound, 'chime');
-    assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundFailureSound, 'bell');
+    // 六类场景的默认音色：琶音报完成、叮咚待审批/提问/计划评审、风铃报目标受阻、铃铛报失败
+    assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundCompletionSound, 'complete');
     assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundApprovalSound, 'ding');
+    assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundQuestionSound, 'ding');
+    assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundPlanReviewSound, 'ding');
+    assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundGoalBlockedSound, 'chime');
+    assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundFailureSound, 'bell');
     // 子代理通道默认全静音
     for (const event of ['completion', 'approval', 'question', 'planReview', 'goalBlocked', 'failure']) {
       assert.equal(SOUND_SETTING_FIELDS.subagent[event].sound.startsWith('subagentSound'), true);
@@ -1794,7 +1797,7 @@ describe('偏好设置：归一化与写入操作', () => {
     assert.equal(normalizeSessionSoundName('none', 'chime'), 'none');
     assert.equal(normalizeSessionSoundName('bell2', 'chime'), 'chime');
     assert.equal(normalizeSessionSoundName(42, 'chime'), 'chime');
-    assert.equal(normalizeUsageSettings({ sessionSoundCompletionSound: 'nope' }).sessionSoundCompletionSound, 'chime');
+    assert.equal(normalizeUsageSettings({ sessionSoundCompletionSound: 'nope' }).sessionSoundCompletionSound, 'complete');
     assert.equal(normalizeUsageSettings({ sessionSoundCompletionSound: 'success' }).sessionSoundCompletionSound, 'success');
   });
 

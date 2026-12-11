@@ -204,13 +204,13 @@ export const SESSION_SOUND_VOLUME_MAX = 300;
 export const SESSION_SOUND_VOLUME_DEFAULT = 100;
 /** 一个场景可选的全部声音（内置合成音 + 静音 + 本地文件），偏好里只认这些取值。 */
 export const SESSION_SOUND_NAMES: readonly SessionSoundName[] = ['ding', 'chime', 'bell', 'complete', 'success', 'none', 'local'];
-/** 主 Agent 六类场景的默认音色（风铃待完成、叮咚待介入、铃铛报失败）。 */
+/** 主 Agent 六类场景的默认音色（琶音报完成、叮咚待介入、风铃报受阻、铃铛报失败）。 */
 export const SESSION_SOUND_DEFAULTS: Readonly<Record<SessionSoundEvent, SessionSoundName>> = {
-  completion: 'chime',
+  completion: 'complete',
   approval: 'ding',
   question: 'ding',
   planReview: 'ding',
-  goalBlocked: 'ding',
+  goalBlocked: 'chime',
   failure: 'bell',
 };
 /** 子代理通道六类场景默认全部静音：并行委派时不吵，想听再逐个打开。 */

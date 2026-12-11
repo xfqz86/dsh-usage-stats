@@ -183,7 +183,7 @@
   | `modelSpeedEnabled` | `true` | 输入区状态行的模型速度读数开关，门控与口径见 `docs/ARCHITECTURE.md` §7 |
   | `sessionSoundEnabled` | `true` | 会话声音总开关：六类场景按下面的声音与音量播放，机制见 `docs/ARCHITECTURE.md` §8 |
   | `sessionSoundIgnoreSubagent` | `false` | 子代理通道总静音：打开后子代理六类场景一律不响 |
-  | `sessionSound{Completion,Approval,Question,PlanReview,GoalBlocked,Failure}Sound` | 风铃 / 叮咚 / 叮咚 / 叮咚 / 叮咚 / 铃铛 | 主 Agent 六类场景的声音 |
+  | `sessionSound{Completion,Approval,Question,PlanReview,GoalBlocked,Failure}Sound` | 琶音 / 叮咚 / 叮咚 / 叮咚 / 风铃 / 铃铛 | 主 Agent 六类场景的声音 |
   | `sessionSound…Volume` | `100` | 对应场景的音量百分比，写入时夹成 `0..300` 的整数；`0` 与静音等效 |
   | `subagentSound{…}Sound` / `subagentSound…Volume` | `none` / `100` | 子代理六类场景，字段与语义同主 Agent；默认全部静音 |
   | `modelRedirects` | `[]` | 模型统计重定向规则表，见下 |
