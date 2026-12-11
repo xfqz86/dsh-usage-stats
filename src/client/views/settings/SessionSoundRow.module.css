@@ -1,0 +1,61 @@
+/* 会话声音设置：音量滑杆与试听按钮。开关行沿用 SettingsTab.module.css 的 settingRow，
+   本文件只放音量行专属布局。 */
+
+.volumeRow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+}
+
+.volumeHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.volumeValue {
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  line-height: 16px;
+  color: var(--dsw-alias-label-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.volumeControls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.range {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--dsw-alias-state-business-primary);
+  cursor: pointer;
+}
+
+.preview {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: 16px;
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.preview:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.preview:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-business-primary);
+  outline-offset: 2px;
+}

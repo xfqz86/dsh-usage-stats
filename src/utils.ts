@@ -196,6 +196,12 @@ export const ZAI_FETCH_MIN_MINUTES = 3;
 export const ZAI_FETCH_DEFAULT_MINUTES = 5;
 /** 模型统计重定向规则条数上限：约束浏览器端归并成本与偏好文档体积。 */
 export const MODEL_REDIRECT_MAX_RULES = 50;
+/** 会话声音音量下限（百分比）：0 即不响，与关闭开关等效。 */
+export const SESSION_SOUND_VOLUME_MIN = 0;
+/** 会话声音音量上限（百分比）：允许放大到原音量的两倍。 */
+export const SESSION_SOUND_VOLUME_MAX = 200;
+/** 会话声音音量默认值（百分比）。 */
+export const SESSION_SOUND_VOLUME_DEFAULT = 100;
 
 /** 偏好默认值：插件条目未覆盖的字段、取值尚未到达浏览器时都用它。 */
 export const USAGE_SETTINGS_DEFAULTS: UsageSettings = {
@@ -210,6 +216,8 @@ export const USAGE_SETTINGS_DEFAULTS: UsageSettings = {
   zaiFetchMinutes: ZAI_FETCH_DEFAULT_MINUTES,
   showSessionId: true,
   modelSpeedEnabled: true,
+  sessionSoundEnabled: true,
+  sessionSoundVolume: SESSION_SOUND_VOLUME_DEFAULT,
   modelRedirects: [],
 };
 
@@ -257,6 +265,14 @@ export function clampZaiFetchMinutes(value: number): number {
 }
 
 /**
+ * 把任意数值夹成合法会话声音音量：整数百分比 0..200，非法值回退为默认值。
+ * 200% 是放大而非合法范围校验——播放端按百分比放大增益，见 docs/ARCHITECTURE.md §8。
+ */
+export function clampSessionSoundVolume(value: number): number {
+  return clamp(Math.round(Number.isFinite(value) ? value : SESSION_SOUND_VOLUME_DEFAULT), SESSION_SOUND_VOLUME_MIN, SESSION_SOUND_VOLUME_MAX);
+}
+
+/**
  * 模型统计重定向规则归一化：只收数组，元素必须是对象，四个字段取字符串并去首尾空白，
  * 非字符串字段记空串；四项全空的条目是编辑器里的空行，直接丢弃；半填的保留
  * （界面继续填，归并时按 isCompleteRedirect 跳过）；超过上限截断。
@@ -296,20 +312,22 @@ export function isCompleteRedirect(rule: ModelRedirect): boolean {
 export function normalizeUsageSettings(raw: Partial<UsageSettings> | null | undefined): UsageSettings {
   const src = raw ?? {};
   const bool = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback);
-  const minutes = (v: unknown, clamp: (n: number) => number, fallback: number): number =>
+  const clamped = (v: unknown, clamp: (n: number) => number, fallback: number): number =>
     (typeof v === 'number' && Number.isFinite(v) ? clamp(v) : fallback);
   return {
     goEnabled: bool(src.goEnabled, USAGE_SETTINGS_DEFAULTS.goEnabled),
     showGoInSidebar: bool(src.showGoInSidebar, USAGE_SETTINGS_DEFAULTS.showGoInSidebar),
-    goFetchMinutes: minutes(src.goFetchMinutes, clampGoFetchMinutes, USAGE_SETTINGS_DEFAULTS.goFetchMinutes),
+    goFetchMinutes: clamped(src.goFetchMinutes, clampGoFetchMinutes, USAGE_SETTINGS_DEFAULTS.goFetchMinutes),
     deepseekEnabled: bool(src.deepseekEnabled, USAGE_SETTINGS_DEFAULTS.deepseekEnabled),
     showDeepSeekInSidebar: bool(src.showDeepSeekInSidebar, USAGE_SETTINGS_DEFAULTS.showDeepSeekInSidebar),
-    deepseekFetchMinutes: minutes(src.deepseekFetchMinutes, clampDeepSeekFetchMinutes, USAGE_SETTINGS_DEFAULTS.deepseekFetchMinutes),
+    deepseekFetchMinutes: clamped(src.deepseekFetchMinutes, clampDeepSeekFetchMinutes, USAGE_SETTINGS_DEFAULTS.deepseekFetchMinutes),
     zaiEnabled: bool(src.zaiEnabled, USAGE_SETTINGS_DEFAULTS.zaiEnabled),
     showZaiInSidebar: bool(src.showZaiInSidebar, USAGE_SETTINGS_DEFAULTS.showZaiInSidebar),
-    zaiFetchMinutes: minutes(src.zaiFetchMinutes, clampZaiFetchMinutes, USAGE_SETTINGS_DEFAULTS.zaiFetchMinutes),
+    zaiFetchMinutes: clamped(src.zaiFetchMinutes, clampZaiFetchMinutes, USAGE_SETTINGS_DEFAULTS.zaiFetchMinutes),
     showSessionId: bool(src.showSessionId, USAGE_SETTINGS_DEFAULTS.showSessionId),
     modelSpeedEnabled: bool(src.modelSpeedEnabled, USAGE_SETTINGS_DEFAULTS.modelSpeedEnabled),
+    sessionSoundEnabled: bool(src.sessionSoundEnabled, USAGE_SETTINGS_DEFAULTS.sessionSoundEnabled),
+    sessionSoundVolume: clamped(src.sessionSoundVolume, clampSessionSoundVolume, USAGE_SETTINGS_DEFAULTS.sessionSoundVolume),
     modelRedirects: normalizeModelRedirects(src.modelRedirects),
   };
 }

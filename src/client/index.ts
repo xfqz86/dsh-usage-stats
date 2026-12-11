@@ -12,6 +12,7 @@ import { SessionIdBadge } from './components/SessionIdBadge.tsx';
 import { installLegacyStyles } from './legacyStyles.ts';
 import { NS, zh, en } from './locales.ts';
 import { mountUsageStatsRemote } from './remote.ts';
+import { attachSessionSound } from './sessionSoundMonitor.ts';
 import { attachUsageSettings, detachUsageSettings, migrateLegacySettings } from './settings.ts';
 import { attachViewPrefs } from './viewPrefs.ts';
 import { createSpeedInjection, ModelSpeedDock } from './views/ModelSpeedDock.tsx';
@@ -36,6 +37,8 @@ export async function apply(ctx: ClientContext): Promise<void> {
   installLegacyStyles(ctx);
   // 浏览器本地视图偏好：绑定 localStorage 一次（存储不可用时内部静默回落默认值）。
   ctx.effect(() => attachViewPrefs(), 'dsh-usage-stats: 视图偏好');
+  // 会话声音：订阅会话运行状态与出错事件，按偏好播提示音（浏览器端合成，不发请求、不写账本）。
+  ctx.effect(() => attachSessionSound(ctx), 'dsh-usage-stats: 会话声音');
   // 先挂载再注册界面：轮询与按钮回调只在挂载完成后发起调用。
   const disposeMount = await mountUsageStatsRemote(ctx);
   ctx.effect(() => disposeMount, 'dsh-usage-stats: remote 挂载');

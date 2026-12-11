@@ -78,6 +78,8 @@ import {
   viewPrefsSnapshot,
 } from '../src/client/viewPrefs.ts';
 import { installLegacyStyles, supportsModuleStyles } from '../src/client/legacyStyles.ts';
+import { SESSION_SOUND_FAILURE_QUIET_MS } from '../src/client/sessionSoundMonitor.ts';
+import { SESSION_SOUND_DEDUP_MS, SessionSoundGate } from '../src/client/sessionSound.ts';
 import { mountUsageStatsRemote, usageStatsRemote } from '../src/client/remote.ts';
 import { createStore, inheritedCountOf, inheritedPrefixOf, liveEventsOf } from '../src/host/store.ts';
 import { sessionDetail } from '../src/host/detail.ts';
@@ -128,6 +130,9 @@ import {
   QUOTA_CACHE_TTL_MS,
   QUOTA_MIN_FETCH_MS,
   SERIES_MAX_DAYS,
+  SESSION_SOUND_VOLUME_DEFAULT,
+  SESSION_SOUND_VOLUME_MAX,
+  SESSION_SOUND_VOLUME_MIN,
   USAGE_SETTINGS_DEFAULTS,
   USAGE_SETTINGS_NAMESPACE,
   ZAI_FETCH_DEFAULT_MINUTES,
@@ -136,6 +141,7 @@ import {
   clamp,
   clampDeepSeekFetchMinutes,
   clampGoFetchMinutes,
+  clampSessionSoundVolume,
   clampZaiFetchMinutes,
   dateKeyOf,
   effectiveQuotaTtl,
@@ -1752,6 +1758,43 @@ describe('偏好设置：归一化与写入操作', () => {
     assert.equal(normalizeUsageSettings({ modelSpeedEnabled: 'no' }).modelSpeedEnabled, true);
     assert.deepEqual(settingOps({ modelSpeedEnabled: false }), [{ op: 'set', path: ['modelSpeedEnabled'], value: false }]);
   });
+
+  it('会话声音默认开启、音量 100%，音量夹到 0..200 且取整', () => {
+    assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundEnabled, true);
+    assert.equal(SESSION_SOUND_VOLUME_DEFAULT, 100);
+    assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundVolume, SESSION_SOUND_VOLUME_DEFAULT);
+    assert.equal(SESSION_SOUND_VOLUME_MIN, 0);
+    assert.equal(SESSION_SOUND_VOLUME_MAX, 200);
+    assert.equal(normalizeUsageSettings({}).sessionSoundEnabled, true);
+    assert.equal(normalizeUsageSettings({ sessionSoundEnabled: 'loud' }).sessionSoundEnabled, true);
+    assert.equal(normalizeUsageSettings({ sessionSoundEnabled: false }).sessionSoundEnabled, false);
+    assert.equal(clampSessionSoundVolume(-20), 0);
+    assert.equal(clampSessionSoundVolume(0), 0);
+    assert.equal(clampSessionSoundVolume(37.6), 38);
+    assert.equal(clampSessionSoundVolume(200), 200);
+    assert.equal(clampSessionSoundVolume(480), 200);
+    assert.equal(clampSessionSoundVolume(Number.NaN), SESSION_SOUND_VOLUME_DEFAULT);
+    assert.equal(clampSessionSoundVolume(Number.POSITIVE_INFINITY), SESSION_SOUND_VOLUME_DEFAULT);
+    assert.equal(normalizeUsageSettings({ sessionSoundVolume: 320 }).sessionSoundVolume, 200);
+    assert.equal(normalizeUsageSettings({ sessionSoundVolume: 'loud' }).sessionSoundVolume, SESSION_SOUND_VOLUME_DEFAULT);
+    // 写入前夹取：滑杆传小数或越界值都落到合法整数
+    assert.deepEqual(settingOps({ sessionSoundVolume: 250 }), [{ op: 'set', path: ['sessionSoundVolume'], value: 200 }]);
+    assert.deepEqual(settingOps({ sessionSoundVolume: 12.4 }), [{ op: 'set', path: ['sessionSoundVolume'], value: 12 }]);
+  });
+
+  it('会话声音去重闸门：同一会话一个间隔内只放行一次，其他会话与过期后照常', () => {
+    const gate = new SessionSoundGate();
+    assert.equal(gate.isQuiet('a', 1_000), true);
+    gate.record('a', 1_000);
+    assert.equal(gate.isQuiet('a', 1_000), false);
+    assert.equal(gate.isQuiet('a', 1_000 + SESSION_SOUND_DEDUP_MS - 1), false);
+    assert.equal(gate.isQuiet('a', 1_000 + SESSION_SOUND_DEDUP_MS), true);
+    // 不同会话互不影响
+    assert.equal(gate.isQuiet('b', 1_010), true);
+    // 失败后的完成音抑制窗口必须长于去重窗口，否则失败回合结束时会补一声
+    assert.ok(SESSION_SOUND_FAILURE_QUIET_MS > SESSION_SOUND_DEDUP_MS);
+  });
+
   it('间隔夹到下限、小数取整，非有限值回退默认', () => {    assert.equal(normalizeUsageSettings({ goFetchMinutes: 1 }).goFetchMinutes, GO_FETCH_MIN_MINUTES);
     assert.equal(normalizeUsageSettings({ goFetchMinutes: 12.6 }).goFetchMinutes, 13);
     assert.equal(normalizeUsageSettings({ goFetchMinutes: Number.NaN }).goFetchMinutes, GO_FETCH_DEFAULT_MINUTES);
@@ -2100,6 +2143,8 @@ describe('偏好设置：整份替换写入', () => {
       { op: 'unset', path: ['zaiFetchMinutes'] },
       { op: 'set', path: ['showSessionId'], value: false },
       { op: 'unset', path: ['modelSpeedEnabled'] },
+      { op: 'unset', path: ['sessionSoundEnabled'] },
+      { op: 'unset', path: ['sessionSoundVolume'] },
       { op: 'set', path: ['modelRedirects'], value: rules },
     ]);
   });
@@ -2127,6 +2172,8 @@ describe('偏好设置：整份替换写入', () => {
       { op: 'unset', path: ['zaiEnabled'] },
       { op: 'unset', path: ['showZaiInSidebar'] },
       { op: 'unset', path: ['modelSpeedEnabled'] },
+      { op: 'unset', path: ['sessionSoundEnabled'] },
+      { op: 'unset', path: ['sessionSoundVolume'] },
       { op: 'unset', path: ['modelRedirects'] },
     ]);
   });

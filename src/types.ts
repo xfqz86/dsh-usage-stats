@@ -377,6 +377,10 @@ export interface UsageSettings {
   showSessionId: boolean
   /** 是否在输入区状态行展示本会话的模型速度读数（平均 TTFT / ATPS），默认开启。 */
   modelSpeedEnabled: boolean
+  /** 会话声音总开关：会话跑完或失败时播放提示音，默认开启。 */
+  sessionSoundEnabled: boolean
+  /** 会话声音音量，单位百分比，0..200（200 为原音量两倍）；0 与关闭开关等效。 */
+  sessionSoundVolume: number
   /**
    * 模型统计重定向规则：按顺序匹配来源（同一来源只有最上面一条生效），
    * 由浏览器端在模型页与日期、会话明细的按模型表归并，见 `src/client/stats.ts` 的 redirectModels。
