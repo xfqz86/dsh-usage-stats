@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-12
+
 ### 功能
 
 - **会话声音**：完成、审批、提问、计划评审、目标受阻、失败六类场景各响各的提示音，离开电脑也能知道进度；每类可选叮咚/风铃/铃铛/琶音/上扬五种内置音、静音或本地音频文件，音量 0–300%，点一下即试听，拖动音量松手也会按新音量试听一次。主 Agent 与子代理两个通道分开配置，子代理默认静音、也可整体忽略；设置都在设置 Tab 的「会话」组里。声音由浏览器实时合成，不加载资源文件、不发请求、不写账本，多个标签页同时打开也只响一声
@@ -242,7 +244,8 @@
 - 首次启动自动统计全部历史会话，之后实时增量，重启不丢数据
 - OpenCode Go 额度：滚动 5 小时 / 本周 / 本月三档剩余额度，偏好支持总开关与抓取间隔
 
-[Unreleased]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.5.1...v0.5.2
