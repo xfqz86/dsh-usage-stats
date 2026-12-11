@@ -8,7 +8,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { SESSION_SOUND_VOLUME_MAX, SESSION_SOUND_VOLUME_MIN, SOUND_SETTING_FIELDS } from '../../../utils.ts';
+import { SESSION_SOUND_VOLUME_DEFAULT, SESSION_SOUND_VOLUME_MAX, SESSION_SOUND_VOLUME_MIN, SOUND_SETTING_FIELDS } from '../../../utils.ts';
 import { SettingsSwitch } from '../../components/SettingsSwitch.tsx';
 import { invalidateSoundFile, previewSessionSound } from '../../sessionSound.ts';
 import { soundFileKey } from '../../sessionSoundMonitor.ts';
@@ -20,6 +20,9 @@ import rowCss from './SettingsTab.module.css';
 import type { SessionSoundChannel, SessionSoundEvent, SessionSoundName, UsageSettings } from '../../../types.ts';
 import type { UsageStatsKey } from '../../locales.ts';
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots';
+
+/** 音量写入前的去抖间隔（毫秒）：连续按键/拖动合并成一次配置写入。 */
+const SOUND_VOLUME_COMMIT_DELAY_MS = 200;
 
 /** 七个可选声音按钮（五种内置音 + 静音 + 本地文件），顺序即展示顺序；点击即选中并试听。 */
 const SOUND_OPTIONS: readonly { value: SessionSoundName; labelKey: UsageStatsKey }[] = [
@@ -80,30 +83,59 @@ export function SessionSoundRow({ settings, onUpdateSettings, t }: {
   // 正在为哪一行挑文件：文件选择器是共享的，点按钮时记下目标行。
   const pendingEvent = useRef<SessionSoundEvent | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
+  // 待提交的音量：连续按键/拖动合并成一次写入，避免同一字段并发写导致最终值乱序。
+  const pendingVolume = useRef<{ field: keyof UsageSettings; timer: ReturnType<typeof setTimeout> } | null>(null);
 
   useEffect(() => {
     void readSoundFileNames().then(setFileNames);
   }, []);
 
+  // 服务端追上草稿后清掉草稿：之后外部改动（另一个标签页、配置导入）会正常回显。
+  useEffect(() => {
+    setDrafts((previous) => {
+      let next: Partial<Record<keyof UsageSettings, number>> | null = null;
+      for (const field of Object.keys(previous) as (keyof UsageSettings)[]) {
+        if (Number(settings[field]) === previous[field]) {
+          next ??= { ...previous };
+          delete next[field];
+        }
+      }
+      return next ?? previous;
+    });
+  }, [settings]);
+
   const fieldsOf = (event: SessionSoundEvent) => SOUND_SETTING_FIELDS[channel][event];
 
-  /** 当前显示的音量：拖动中的草稿优先，否则取配置值。 */
+  /** 当前显示的音量：拖动中的草稿优先，否则取配置值（坏值回退默认音量，避免 NaN 进滑杆）。 */
   const volumeOf = (event: SessionSoundEvent): number => {
     const field = fieldsOf(event).volume;
-    return drafts[field] ?? Number(settings[field]);
+    const draft = drafts[field];
+    if (draft !== undefined) return draft;
+    const value = Number(settings[field]);
+    return Number.isFinite(value) ? value : SESSION_SOUND_VOLUME_DEFAULT;
   };
 
-  const commitVolume = (event: SessionSoundEvent): void => {
+  /**
+   * 提交一次音量：取事件里滑杆的当前值（连续按键时 batch 里的 state 还是上一帧的），
+   * 并做一次短去抖——同一时刻只保留最后一次写入，避免同一字段并发写、最终值乱序。
+   * @param event - 场景。
+   * @param value - 滑杆当前值。
+   */
+  const commitVolume = (event: SessionSoundEvent, value: number): void => {
+    if (!Number.isFinite(value)) return;
     const field = fieldsOf(event).volume;
-    const next = drafts[field];
-    if (next === undefined) return;
-    if (next !== Number(settings[field])) onUpdateSettings(volumePatch(field, next));
-    setDrafts((previous) => {
-      const copy = { ...previous };
-      delete copy[field];
-      return copy;
-    });
+    const prior = pendingVolume.current;
+    if (prior !== null) clearTimeout(prior.timer);
+    const timer = setTimeout(() => {
+      pendingVolume.current = null;
+      if (value !== Number(settings[field])) onUpdateSettings(volumePatch(field, value));
+    }, SOUND_VOLUME_COMMIT_DELAY_MS);
+    pendingVolume.current = { field, timer };
   };
+
+  useEffect(() => () => {
+    if (pendingVolume.current !== null) clearTimeout(pendingVolume.current.timer);
+  }, []);
 
   const chooseSound = (event: SessionSoundEvent, name: SessionSoundName): void => {
     onUpdateSettings(soundPatch(fieldsOf(event).sound, name));
@@ -188,10 +220,16 @@ export function SessionSoundRow({ settings, onUpdateSettings, t }: {
                       step={5}
                       value={volumeOf(row.event)}
                       aria-label={`${t(row.labelKey)} ${t('settings.sessionSoundVolume')}`}
-                      onChange={(event) => setDrafts((previous) => ({ ...previous, [fields.volume]: Number(event.currentTarget.value) }))}
-                      onPointerUp={() => commitVolume(row.event)}
-                      onKeyUp={() => commitVolume(row.event)}
-                      onBlur={() => commitVolume(row.event)}
+                      onChange={(event) => {
+                        // 事件对象只在处理函数同步阶段有效：先取值再更新草稿，
+                        // 不能在 updater 里读 event.currentTarget（延迟执行时它是 null）。
+                        const value = Number(event.currentTarget.value);
+                        if (!Number.isFinite(value)) return;
+                        setDrafts((previous) => ({ ...previous, [fields.volume]: value }));
+                      }}
+                      onPointerUp={(event) => commitVolume(row.event, Number(event.currentTarget.value))}
+                      onKeyUp={(event) => commitVolume(row.event, Number(event.currentTarget.value))}
+                      onBlur={(event) => commitVolume(row.event, Number(event.currentTarget.value))}
                     />
                     <span className={css.volumeValue}>{volumeOf(row.event)}%</span>
                   </div>
