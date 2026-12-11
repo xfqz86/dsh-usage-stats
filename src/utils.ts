@@ -198,8 +198,8 @@ export const ZAI_FETCH_DEFAULT_MINUTES = 5;
 export const MODEL_REDIRECT_MAX_RULES = 50;
 /** 会话声音音量下限（百分比）：0 即不响，与关闭开关等效。 */
 export const SESSION_SOUND_VOLUME_MIN = 0;
-/** 会话声音音量上限（百分比）：允许放大到原音量的两倍。 */
-export const SESSION_SOUND_VOLUME_MAX = 200;
+/** 会话声音音量上限（百分比）：允许放大到原音量的三倍。 */
+export const SESSION_SOUND_VOLUME_MAX = 300;
 /** 会话声音音量默认值（百分比）。 */
 export const SESSION_SOUND_VOLUME_DEFAULT = 100;
 /** 一个场景可选的全部声音（内置合成音 + 静音 + 本地文件），偏好里只认这些取值。 */
@@ -223,7 +223,7 @@ export const SUBAGENT_SOUND_DEFAULTS: Readonly<Record<SessionSoundEvent, Session
   failure: 'none',
 };
 
-/** 十二个音量字段（主 / 子代理由六类场景）：写入前统一夹到 0..200。 */
+/** 十二个音量字段（主 / 子代理由六类场景）：写入前统一夹到 0..300。 */
 export const SESSION_SOUND_VOLUME_FIELDS: readonly (keyof UsageSettings)[] = [
   'sessionSoundCompletionVolume',
   'sessionSoundApprovalVolume',
@@ -380,8 +380,8 @@ export function clampZaiFetchMinutes(value: number): number {
 }
 
 /**
- * 把任意数值夹成合法会话声音音量：整数百分比 0..200，非法值回退为默认值。
- * 200% 是放大而非合法范围校验——播放端按百分比放大增益，见 docs/ARCHITECTURE.md §8。
+ * 把任意数值夹成合法会话声音音量：整数百分比 0..300，非法值回退为默认值。
+ * 超过 100% 是放大而非非法值——播放端按百分比放大增益，见 docs/ARCHITECTURE.md §8。
  */
 export function clampSessionSoundVolume(value: number): number {
   return clamp(Math.round(Number.isFinite(value) ? value : SESSION_SOUND_VOLUME_DEFAULT), SESSION_SOUND_VOLUME_MIN, SESSION_SOUND_VOLUME_MAX);

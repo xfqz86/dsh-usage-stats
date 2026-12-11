@@ -143,7 +143,7 @@ export function SettingsTab({
             onToggle={() => onUpdateSettings({ modelSpeedEnabled: !settings.modelSpeedEnabled })}
           />
         </label>
-        {/* 会话声音：会话跑完/失败时响提示音，音量 0–200%（见 SessionSoundRow） */}
+        {/* 会话声音：六类场景各自的声音与 0–300% 音量（见 SessionSoundRow） */}
         <SessionSoundRow settings={settings} onUpdateSettings={onUpdateSettings} t={t} />
       </div>
 

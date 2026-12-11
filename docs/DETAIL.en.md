@@ -6,7 +6,7 @@ Today's token usage in the sidebar, a panel with daily, per-session and per-mode
 - **Overview**: today and all-time totals, a 26-week daily heatmap, and three quota cards for DeepSeek, OpenCode Go and Z.ai.
 - **Three views**: Dates, Sessions and Models each get a page; Dates and Models have a switchable range from 7 days to all time (365 days by default); subagents fold into their main session.
 - **Two read-outs**: average TTFT and ATPS for the current session in the composer status line, and a one-click session ID badge next to the session title.
-- **Session sounds**: separate chimes for completion, approval requests, questions, plan reviews, blocked goals and failures, so you can step away and still know what needs you; pick from five built-in tones, silence or a local audio file per event, with 0–200% volume and separate settings for the main agent and subagents.
+- **Session sounds**: separate chimes for completion, approval requests, questions, plan reviews, blocked goals and failures, so you can step away and still know what needs you; pick from five built-in tones, silence or a local audio file per event, with 0–300% volume and separate settings for the main agent and subagents.
 
 Full feature list: [README](https://github.com/xfqz86/dsh-usage-stats).
 

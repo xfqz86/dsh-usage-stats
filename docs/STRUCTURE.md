@@ -160,7 +160,7 @@ dsh-usage-stats/
 │   │   ├── locales.ts ← 用量统计界面文案字典，类型化写法与 harness 的 ui-cordis 命名空间一致。
 │   │   ├── modelSpeed.ts ← 模型速度纯逻辑：把会话事件窗口折叠成每次调用的 TTFT / ATPS 样本与汇总，附带阶段判定与详情卡图表几何。
 │   │   ├── remote.ts ← usageStats 命名空间的浏览器端挂载与调用入口：apply 内挂载手写贡献，hooks 经 usageStatsRemote() 取服务。
-│   │   ├── sessionSound.ts ← 会话声音播放引擎：五种内置合成音 + 本地音频文件，音量按 0–200% 缩放，同一事件的重复触发 由去重闸门与跨标签页中继压成一声。
+│   │   ├── sessionSound.ts ← 会话声音播放引擎：五种内置合成音 + 本地音频文件，音量按 0–300% 缩放，同一事件的重复触发 由去重闸门与跨标签页中继压成一声。
 │   │   ├── sessionSoundMonitor.ts ← 会话声音的事件接线：订阅会话状态与目标投影，把变化按「主 Agent / 子代理」与六类场景派发成提示音。
 │   │   ├── settings.ts ← 浏览器端插件偏好存储：配置类偏好绑定服务端 `usage-stats` 插件条目（profile 配置文档里的 Loader 条目）的设置表单。
 │   │   ├── soundEvents.ts ← 会话声音的事件判定：把前后两次会话状态观察差成「该响哪一声」，纯逻辑无 IO、可直接单测。

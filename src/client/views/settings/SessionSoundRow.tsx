@@ -8,7 +8,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { SESSION_SOUND_VOLUME_DEFAULT, SESSION_SOUND_VOLUME_MAX, SESSION_SOUND_VOLUME_MIN, SOUND_SETTING_FIELDS } from '../../../utils.ts';
+import { SESSION_SOUND_VOLUME_DEFAULT, SESSION_SOUND_VOLUME_MAX, SESSION_SOUND_VOLUME_MIN, SOUND_SETTING_FIELDS, soundSettingOf } from '../../../utils.ts';
 import { SettingsSwitch } from '../../components/SettingsSwitch.tsx';
 import { invalidateSoundFile, previewSessionSound } from '../../sessionSound.ts';
 import { soundFileKey } from '../../sessionSoundMonitor.ts';
@@ -117,7 +117,8 @@ export function SessionSoundRow({ settings, onUpdateSettings, t }: {
 
   /**
    * 提交一次音量：取事件里滑杆的当前值（连续按键时 batch 里的 state 还是上一帧的），
-   * 并做一次短去抖——同一时刻只保留最后一次写入，避免同一字段并发写、最终值乱序。
+   * 并做一次短去抖——同一时刻只保留最后一次写入，避免同一字段并发写、最终值乱序；
+   * 去抖落地后按新音量试听一次，让用户直接听到大小。
    * @param event - 场景。
    * @param value - 滑杆当前值。
    */
@@ -129,6 +130,9 @@ export function SessionSoundRow({ settings, onUpdateSettings, t }: {
     const timer = setTimeout(() => {
       pendingVolume.current = null;
       if (value !== Number(settings[field])) onUpdateSettings(volumePatch(field, value));
+      // 调整完试听一次：直接听当前音量下的效果（静音 / 0% / 本地文件缺失时自然无声）。
+      const { name } = soundSettingOf(settings, channel, event);
+      if (name !== 'none') previewSessionSound(name, value, soundFileKey(channel, event));
     }, SOUND_VOLUME_COMMIT_DELAY_MS);
     pendingVolume.current = { field, timer };
   };

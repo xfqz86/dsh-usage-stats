@@ -397,7 +397,7 @@ export interface UsageSettings {
   sessionSoundEnabled: boolean
   /** 忽略子代理事件：打开后子代理通道全部静音，不必逐场景改。 */
   sessionSoundIgnoreSubagent: boolean
-  /** 主 Agent：场景声音与音量（0..200%，0 与静音等效）。 */
+  /** 主 Agent：场景声音与音量（0..300%，0 与静音等效）。 */
   sessionSoundCompletionSound: SessionSoundName
   sessionSoundCompletionVolume: number
   sessionSoundApprovalSound: SessionSoundName

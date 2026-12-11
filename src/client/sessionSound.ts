@@ -1,9 +1,9 @@
 /**
- * 会话声音播放引擎：五种内置合成音 + 本地音频文件，音量按 0–200% 缩放，同一事件的重复触发
+ * 会话声音播放引擎：五种内置合成音 + 本地音频文件，音量按 0–300% 缩放，同一事件的重复触发
  * 由去重闸门与跨标签页中继压成一声。
  *
  * 音色是数据表、播放用 Web Audio 实时合成，不加载资源文件；本地文件存在 IndexedDB
- * （soundFiles.ts），解码后同样走 Web Audio 链路，因此 200% 也能真正放大。
+ * （soundFiles.ts），解码后同样走 Web Audio 链路，因此 300% 也能真正放大。
  * 事件检测在 sessionSoundMonitor.ts，机制见 docs/ARCHITECTURE.md §8。
  */
 
@@ -112,7 +112,7 @@ export class SessionSoundGate {
 /** 模块级闸门：同一页面里所有会话与场景共用一张表。 */
 const gate = new SessionSoundGate();
 
-/** 音频引擎与它的主增益：主增益按音量百分比缩放，限幅器兜住 200% 的峰值。 */
+/** 音频引擎与它的主增益：主增益按音量百分比缩放，限幅器兜住 300% 的峰值。 */
 interface SoundEngine {
   context: AudioContext
   master: GainNode
@@ -183,7 +183,7 @@ function soundChannel(): BroadcastChannel | null {
   return channel;
 }
 
-/** 按当前音量设置主增益：0..200% 换算成 0..2 的线性倍数。 */
+/** 按当前音量设置主增益：0..300% 换算成 0..3 的线性倍数。 */
 function applyVolume(audio: SoundEngine, volumePercent: number): void {
   audio.master.gain.value = clamp(volumePercent / 100, 0, SESSION_SOUND_VOLUME_MAX / 100);
 }
@@ -255,7 +255,7 @@ async function playLocalFile(fileKey: string, volumePercent: number): Promise<vo
 export interface SessionSoundRequest {
   /** 选中的声音。 */
   name: SessionSoundName
-  /** 音量百分比 0..200。 */
+  /** 音量百分比 0..300。 */
   volumePercent: number
   /** 本地文件存储键（name 为 local 时使用）。 */
   fileKey: string
@@ -286,7 +286,7 @@ export function playSessionSound(request: SessionSoundRequest): void {
 /**
  * 设置页试听：不参与去重（连点每次都响），音量取滑杆当前值。
  * @param name - 选中的声音。
- * @param volumePercent - 音量百分比 0..200。
+ * @param volumePercent - 音量百分比 0..300。
  * @param fileKey - 本地文件存储键。
  */
 export function previewSessionSound(name: SessionSoundName, volumePercent: number, fileKey: string): void {

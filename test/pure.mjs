@@ -1769,7 +1769,7 @@ describe('偏好设置：归一化与写入操作', () => {
     assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundIgnoreSubagent, false);
     assert.equal(SESSION_SOUND_VOLUME_DEFAULT, 100);
     assert.equal(SESSION_SOUND_VOLUME_MIN, 0);
-    assert.equal(SESSION_SOUND_VOLUME_MAX, 200);
+    assert.equal(SESSION_SOUND_VOLUME_MAX, 300);
     // 六类场景的默认音色
     assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundCompletionSound, 'chime');
     assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundFailureSound, 'bell');
@@ -1803,14 +1803,15 @@ describe('偏好设置：归一化与写入操作', () => {
     assert.equal(clampSessionSoundVolume(0), 0);
     assert.equal(clampSessionSoundVolume(37.6), 38);
     assert.equal(clampSessionSoundVolume(200), 200);
-    assert.equal(clampSessionSoundVolume(480), 200);
+    assert.equal(clampSessionSoundVolume(300), 300);
+    assert.equal(clampSessionSoundVolume(480), 300);
     assert.equal(clampSessionSoundVolume(Number.NaN), SESSION_SOUND_VOLUME_DEFAULT);
     assert.equal(clampSessionSoundVolume(Number.POSITIVE_INFINITY), SESSION_SOUND_VOLUME_DEFAULT);
     // 十二个音量字段走同一条夹取
     for (const field of SESSION_SOUND_VOLUME_FIELDS) {
-      assert.equal(normalizeUsageSettings({ [field]: 320 })[field], 200);
+      assert.equal(normalizeUsageSettings({ [field]: 320 })[field], 300);
       assert.equal(normalizeUsageSettings({ [field]: 'loud' })[field], SESSION_SOUND_VOLUME_DEFAULT);
-      assert.deepEqual(settingOps({ [field]: 250 }), [{ op: 'set', path: [field], value: 200 }]);
+      assert.deepEqual(settingOps({ [field]: 350 }), [{ op: 'set', path: [field], value: 300 }]);
       assert.deepEqual(settingOps({ [field]: 12.4 }), [{ op: 'set', path: [field], value: 12 }]);
     }
   });
