@@ -68,6 +68,7 @@ export async function apply(ctx: ClientContext): Promise<void> {
 - **注入**：`static inject=['sessionQuery', 'sessionPersistence']`（全必需）；`credentials` 可选不进 inject，调用处 `ctx.get` 判空，缺席时额度查询直接返回 `no-key`，不读 env 与文件；偏好设置靠条目自带 `static Config`，不需注入 `settings`。先挂实时监听再 `bootstrap`。
 - **接口**：`UsageStatsService`（`usageStats` 命名空间下全部一元 `@Remote` 方法）经网关 `POST /api/usageStats/<方法>` 调用，信任与认证由网关载体统一处理，不注册 HTTP 路由、不自建围栏。协议唯一权威是 `docs/API.md`，改签名必须同步实现体、手写贡献与该文件。Host 侧分发机制见 `docs/API.md` §1；Client 侧自挂载 `src/remote/contribution.ts` 的手写严格贡献（独立仓库跑不了 harness 生成器管线）——只改方法体时不动贡献。
 - **偏好分两类存储，不可混用**：配置类偏好（额度开关与间隔、展示开关、模型统计重定向）走 harness 用户设置体系——Host 以插件条目 Config 声明 `usage-stats` schema（`src/host/settings.ts`，默认值与 `USAGE_SETTINGS_DEFAULTS` 同源），Client 经 `configForms` 按条目 id 绑定读写（`src/client/settings.ts`），字段语义、schema 要求与旧版迁移见 `docs/API.md` §5；纯浏览习惯（模型分组、时间范围、分组折叠）走浏览器存储，不得进配置文档或配置串，权威见 `docs/API.md` §5.2。
+- **多版本**：支持范围以 `engines.dsh` 为准（当前覆盖 0.1.7-alpha.1–0.3.x），同一份构建产物必须在旧基座可用；版本相关的客户端服务（如 `uiSession.sessionStatus`）只经 `ctx.get` 可选读取并在缺席时降级，禁止写进 cordis `inject` 或 `dsh.client.inject`；`dependencies` 里的基座包范围同时供 dshmarket 判定（它连 dependencies 一起判），开发期需要新版时用 `pnpm-workspace.yaml` 的 `overrides` 固定，不许收窄范围。
 
 ## 9. 验证
 - **日常提交（dev 等）不强求本地门禁**：`ci.yml` 在 push 与 PR 上跑类型检查、目录结构新鲜度、文档归属与一致性、生产构建、样式契约与冒烟测试、`prepare` 与打包校验，交给 CI 兜底；`eslint` 与 `test/pure.mjs` 不在 CI 内，只在本地发版门禁执行；纯文档/注释改动不必跑检查。

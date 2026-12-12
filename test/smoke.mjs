@@ -1315,7 +1315,7 @@ async function mountSettingsProfile(options = {}) {
   const profile = {
     name: 'test', startedBundles: ['test-bundle'], dir: profileDir, patchPath: join(profileDir, 'cordis.patch.yml'),
     installAnchor: join(home, 'package.json'), cwd: home, home,
-    overlays: [], telemetryDisabledEnv: undefined,
+    overlays: [], overlayPaths: [], telemetryDisabledEnv: undefined, // 0.3.0 的 app-boot 从启动上下文读覆盖层路径
   }
   const ctx = await boot('test', join(profileDir, 'cordis.yml'), readProfilePatches('test', profile), (root) => {
     root.provide('profileContext', profile)

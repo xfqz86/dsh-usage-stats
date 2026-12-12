@@ -17,7 +17,8 @@ import type { ObservedSessionSound, ObservedSessions, SoundDecision } from './so
 import type { Context as ClientContext } from '@deepseek-ai/cordis';
 import type {} from '@deepseek-ai/dsh-api-remotes/client';
 import type {} from '@deepseek-ai/dsh-api-session-controller/client';
-import type { UiSession } from '@deepseek-ai/dsh-client-ui-session/client';
+import type { UiSessionService } from '@deepseek-ai/dsh-client-ui-session/client';
+import type {} from '@deepseek-ai/dsh-client-ui-session-status/client';
 import type {} from '@deepseek-ai/dsh-goal/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 
@@ -34,13 +35,24 @@ export function soundFileKey(channel: SessionSoundChannel, event: SessionSoundEv
   return channel === 'main' ? event : `subagent-${event}`;
 }
 
-/** 组装一次全量观察：会话状态表 + 各会话目标投影。宿主没有 uiSession 服务时只剩目标投影。 */
-function observeSessions(ctx: ClientContext, uiSession: UiSession | undefined): ObservedSessions {
+/**
+ * 会话状态服务：新基座（0.2.3 起）由 `ui-session-status` 作为 `uiSession.sessionStatus` 提供，
+ * 0.2.2 及更老的基座把它直接挂在 `uiSession` 上。两种形态都按可选服务读取，缺席时声音只跟随列表。
+ * @param ctx - 浏览器端插件上下文。
+ * @returns 状态观察源，或老宿主上的缺席。
+ */
+function sessionStatusOf(ctx: ClientContext): UiSessionService['sessionStatus'] | undefined {
+  return ctx.get('uiSession.sessionStatus')
+    ?? (ctx.get('uiSession') as UiSessionService | undefined)?.sessionStatus;
+}
+
+/** 组装一次全量观察：会话状态表 + 各会话目标投影。 */
+function observeSessions(ctx: ClientContext, status: UiSessionService['sessionStatus'] | undefined): ObservedSessions {
   const observed = new Map<string, ObservedSessionSound>();
-  if (uiSession === undefined) return observed;
-  const status = uiSession.sessionStatus.getSnapshot();
+  if (status === undefined) return observed;
+  const rows = status.getSnapshot();
   const list = ctx.sessions.list.getSnapshot();
-  for (const [sessionId, row] of status) {
+  for (const [sessionId, row] of rows) {
     const goal = list.projectionsBySession[sessionId]?.values.goal;
     observed.set(sessionId, {
       running: row.running === true,
@@ -53,14 +65,13 @@ function observeSessions(ctx: ClientContext, uiSession: UiSession | undefined): 
 
 /**
  * 挂上会话声音监听。
- * @param ctx - 浏览器端插件上下文（需要 `remote`、`sessions` 与 `uiSession`）。
+ * @param ctx - 浏览器端插件上下文（需要 `remote`、`sessions`；会话状态服务可选）。
  * @returns 解绑函数：插件卸载或热重载时撤销全部订阅。
  */
 export function attachSessionSound(ctx: ClientContext): () => void {
-  // uiSession 是 UI 层服务：老宿主没有它时整段声音退化为只有失败音，不影响插件其余功能。
-  const uiSession = ctx.get('uiSession') as UiSession | undefined;
+  const status = sessionStatusOf(ctx);
   // 上次观察：首次为全量快照，只记录不发声（刷新页面不补响历史事件）。
-  let observed: ObservedSessions = observeSessions(ctx, uiSession);
+  let observed: ObservedSessions = observeSessions(ctx, status);
   // 刚失败过的会话：失败音之后短时间内结束运行不再补一声完成音。
   const failedAt = new Map<SessionId, number>();
 
@@ -86,7 +97,7 @@ export function attachSessionSound(ctx: ClientContext): () => void {
 
   /** 重新观察并派发差异：状态表与目标投影任一变化都会走到这里。 */
   const refresh = (): void => {
-    const next = observeSessions(ctx, uiSession);
+    const next = observeSessions(ctx, status);
     const now = Date.now();
     for (const decision of diffSessionSounds(observed, next)) {
       if (decision.event === 'completion') {
@@ -101,7 +112,7 @@ export function attachSessionSound(ctx: ClientContext): () => void {
     }
   };
 
-  const stopStatus = uiSession?.sessionStatus.subscribe(refresh) ?? ((): void => { /* 无服务：只跟随列表变化 */ });
+  const stopStatus = status?.subscribe(refresh) ?? ((): void => { /* 无状态服务：只跟随列表变化 */ });
   const stopList = ctx.sessions.list.subscribe(refresh);
   const offError = ctx.remote.$on('api-session/error', (sessionId: SessionId) => {
     failedAt.set(sessionId, Date.now());

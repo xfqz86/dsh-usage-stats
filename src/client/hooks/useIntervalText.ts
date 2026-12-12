@@ -14,7 +14,7 @@ export function useIntervalText(
   onCommit: (minutes: number) => void,
 ): {
   field: {
-    ref: React.RefObject<HTMLInputElement>
+    ref: React.RefObject<HTMLInputElement | null>
     value: string
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => void
     onBlur: () => void
