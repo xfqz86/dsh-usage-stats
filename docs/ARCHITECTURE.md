@@ -159,8 +159,8 @@
 - 形态：纯浏览器端的只读监听与播放，不新增 Remote 方法、不发请求、不写账本。事件接线在
   `client/sessionSoundMonitor.ts`，状态差判定在 `client/soundEvents.ts`（纯逻辑），音色合成、
   本地文件与去重闸门在 `client/sessionSound.ts` 与 `client/soundFiles.ts`；设置项见 `docs/API.md` §5。
-- 事件源：`ctx.uiSession.sessionStatus`（每个会话的运行状态与最高优先级待处理交互，由
-  `@deepseek-ai/dsh-client-ui-session` 提供；服务缺席的老宿主上整段退化为只有失败音）、会话列表里的
+- 事件源：`ctx.uiSession.sessionStatus`（每个会话的运行状态与最高优先级待处理交互；0.2.3 起由
+  `@deepseek-ai/dsh-client-ui-session-status` 提供，0.2.2 及更老的基座挂在 `uiSession` 上，按可选服务读取）、会话列表里的
   `goal` 投影，以及 `api-session/error` 转发事件（会话失败）。
 - 六类场景**只认变化**：页面打开时的快照与刷新恢复的待办都不响，避免补响历史事件。
 
