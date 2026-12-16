@@ -1,15 +1,15 @@
 /**
  * 会话 ID 徽标：会话标题右侧工具区的等宽 sessionId 展示与悬停复制。
  * 注册在 `conversation.session.header.utilities`（session 作用域，框架只在有
- * 会话时渲染、sessionId 经 PropsRuntime 确定传入）；`showSessionId` 偏好关闭
- * 时渲染空，由设置 Tab 的会话分组开关门控，默认开启。
+ * 会话时渲染、sessionId 经 PropsRuntime 确定传入）；`showSessionId` 偏好关闭或
+ * 显示位置选中会话面板（且当前基座提供会话面板）时渲染空，默认显示在标题栏。
  */
 
-import { IconCheckOutlineRegular, IconCopyOutlineRegular, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives';
-import { useEffect, useRef, useState } from 'react';
+import { IconCheckOutlineRegular, IconCopyOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
 
-
-import { useUsageSettings } from '../hooks/useUsageSettings.ts';
+import { useCopySessionId } from '../hooks/useCopySessionId.ts';
+import { useSessionPanelAvailable } from '../hooks/useSessionPanelAvailable.ts';
+import { useUsageSettingsView } from '../hooks/useUsageSettings.ts';
 
 import css from './SessionIdBadge.module.css';
 
@@ -21,29 +21,16 @@ import type {} from '@deepseek-ai/dsh-client-ui-session/client';
 export type SessionIdBadgeProps =
   PropsRuntime<'conversation.session.header.utilities'> & PropsLocale<'dsh-usage-stats'>;
 
-/** 「已复制」反馈的展示时长。 */
-const COPIED_DURATION_MS = 1600;
-
 /** 会话 ID 徽标与悬停复制：复制成功短暂切换为对勾，失败静默无反馈。 */
 export function SessionIdBadge({ sessionId, t }: SessionIdBadgeProps) {
-  const [settings] = useUsageSettings();
-  const [copied, setCopied] = useState(false);
-  const copiedTimer = useRef<number | undefined>(undefined);
+  const { settings, status } = useUsageSettingsView();
+  const sessionPanel = useSessionPanelAvailable();
+  const { copied, copy } = useCopySessionId(sessionId);
 
-  useEffect(() => () => {
-    if (copiedTimer.current !== undefined) window.clearTimeout(copiedTimer.current);
-  }, []);
-
+  // 偏好尚未落定先不渲染，避免设置为会话面板时在标题栏闪一下；旧基座没有会话面板，按标题栏兜底。
+  if (status === 'loading') return null;
   if (!settings.showSessionId) return null;
-
-  const onCopy = (): void => {
-    void writeClipboard(sessionId).then((accepted) => {
-      if (!accepted) return;
-      setCopied(true);
-      if (copiedTimer.current !== undefined) window.clearTimeout(copiedTimer.current);
-      copiedTimer.current = window.setTimeout(() => { setCopied(false); }, COPIED_DURATION_MS);
-    });
-  };
+  if (sessionPanel && settings.sessionIdPlacement === 'panel') return null;
 
   return (
     <div className={css.identity} role="group" aria-label={t('sessionId.badgeAria', { id: sessionId })}>
@@ -54,7 +41,7 @@ export function SessionIdBadge({ sessionId, t }: SessionIdBadgeProps) {
           className={`${css.iconButton} ${css.copyButton}${copied ? ` ${css.copyButtonVisible}` : ''}`}
           aria-label={copied ? t('sessionId.copied') : t('sessionId.copy')}
           title={copied ? t('sessionId.copied') : t('sessionId.copy')}
-          onClick={onCopy}
+          onClick={copy}
         >
           {copied ? <IconCheckOutlineRegular size={14} /> : <IconCopyOutlineRegular size={14} />}
         </button>

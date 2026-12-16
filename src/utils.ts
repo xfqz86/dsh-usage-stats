@@ -8,7 +8,7 @@
  * harness 包（会破坏另一端 bundle；import type 构建时剥离）。聚合与账本、日志发现、
  * 客户端图表几何仍留在各自模块。
  */
-import type { ModelRedirect, GoWindow, SessionSoundChannel, SessionSoundEvent, SessionSoundName, UsageSettings, UsageAgg } from './types.ts';
+import type { ModelRedirect, GoWindow, SessionIdPlacement, SessionSoundChannel, SessionSoundEvent, SessionSoundName, UsageSettings, UsageAgg } from './types.ts';
 
 /** 时间戳对应的本地零点，避免 UTC 漂移，host 折叠与会话图共用同一套日划分。 */
 export function startOfDay(timeMs: number): number {
@@ -306,6 +306,7 @@ export const USAGE_SETTINGS_DEFAULTS: UsageSettings = {
   showZaiInSidebar: true,
   zaiFetchMinutes: ZAI_FETCH_DEFAULT_MINUTES,
   showSessionId: true,
+  sessionIdPlacement: 'header',
   modelSpeedEnabled: true,
   sessionSoundEnabled: true,
   sessionSoundIgnoreSubagent: false,
@@ -420,6 +421,13 @@ export function isCompleteRedirect(rule: ModelRedirect): boolean {
 }
 
 /**
+ * 会话 ID 显示位置取值校验：只收 panel，其余（旧值、手改文档或坏类型）一律回退标题栏 header。
+ */
+export function normalizeSessionIdPlacement(value: unknown): SessionIdPlacement {
+  return value === 'panel' ? 'panel' : 'header';
+}
+
+/**
  * 字段级归一化：布尔字段只收布尔，间隔字段只收有限数并夹取，其余回退默认值。
  * 归一化对象为插件条目的解析值——写入方（浏览器端 ConfigForm）与服务端
  * schema 都保证字段齐备，但手改 profile 配置文档或旧版本残留仍可能给出坏值。
@@ -442,6 +450,7 @@ export function normalizeUsageSettings(raw: Partial<UsageSettings> | null | unde
     showZaiInSidebar: bool(src.showZaiInSidebar, USAGE_SETTINGS_DEFAULTS.showZaiInSidebar),
     zaiFetchMinutes: clamped(src.zaiFetchMinutes, clampZaiFetchMinutes, USAGE_SETTINGS_DEFAULTS.zaiFetchMinutes),
     showSessionId: bool(src.showSessionId, USAGE_SETTINGS_DEFAULTS.showSessionId),
+    sessionIdPlacement: normalizeSessionIdPlacement(src.sessionIdPlacement),
     modelSpeedEnabled: bool(src.modelSpeedEnabled, USAGE_SETTINGS_DEFAULTS.modelSpeedEnabled),
     sessionSoundEnabled: bool(src.sessionSoundEnabled, USAGE_SETTINGS_DEFAULTS.sessionSoundEnabled),
     sessionSoundIgnoreSubagent: bool(src.sessionSoundIgnoreSubagent, USAGE_SETTINGS_DEFAULTS.sessionSoundIgnoreSubagent),

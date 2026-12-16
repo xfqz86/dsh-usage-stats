@@ -25,7 +25,7 @@ import type { UsageSettings } from '../../../types.ts';
 import type { ConfigTransferError } from '../../configTransfer.ts';
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots';
 
-/** 复制与导入成功反馈的展示时长，与 SessionIdBadge 的「已复制」保持一致。 */
+/** 复制与导入成功反馈的展示时长，与 useCopySessionId 的「已复制」反馈保持一致。 */
 const FEEDBACK_DURATION_MS = 1600;
 
 /** 解析错误码 → 文案键；错误码集合由 ../configTransfer.ts 定义，这里是唯一的界面映射。 */

@@ -364,9 +364,12 @@ export type SessionSoundName = 'ding' | 'chime' | 'bell' | 'complete' | 'success
 /** 时间范围：模型页与日期页共用同一记忆，与日期范围同档，默认 1 年。 */
 export type TimeRange = '7d' | '14d' | '30d' | '90d' | '180d' | '365d' | 'all';
 
+/** 会话 ID 显示位置：会话标题栏，或会话面板的「环境」分组。 */
+export type SessionIdPlacement = 'header' | 'panel';
+
 /**
  * 插件偏好设置：OpenCode Go 额度、DeepSeek 余额与 Z.ai 额度监控各三项，
- * 会话标题 session-id 徽标与输入区模型速度开关，加模型统计重定向规则表；字段与 host 侧
+ * 会话 ID 显示开关与显示位置、输入区模型速度开关，加模型统计重定向规则表；字段与 host 侧
  * `usage-stats` 条目的 schemastery schema（src/host/settings.ts）一一对应，
  * client 侧经 ctx.configForms 取得同一形状的解析值。
  */
@@ -389,8 +392,13 @@ export interface UsageSettings {
   showZaiInSidebar: boolean
   /** Z.ai 额度抓取间隔，单位分钟，下限 3 分钟。 */
   zaiFetchMinutes: number
-  /** 是否在会话标题右侧展示 session-id 徽标（含悬停复制），默认开启。 */
+  /** 是否显示会话 ID（标题栏徽标或会话面板环境行，含复制），默认开启。 */
   showSessionId: boolean
+  /**
+   * 会话 ID 显示位置：header 为会话标题栏（默认），panel 为会话面板的「环境」分组；
+   * 基座没有会话面板时一律回落标题栏（见 src/client/components/SessionIdBadge.tsx）。
+   */
+  sessionIdPlacement: SessionIdPlacement
   /** 是否在输入区状态行展示本会话的模型速度读数（平均 TTFT / ATPS），默认开启。 */
   modelSpeedEnabled: boolean
   /** 会话声音总开关：六类场景按下面的声音与音量播放提示音，默认开启。 */

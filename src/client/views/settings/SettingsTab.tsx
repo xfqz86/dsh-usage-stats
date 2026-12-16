@@ -6,8 +6,8 @@
  * 时在额度监控表格上方挂一张状态提示卡，正常态不显示存储说明。
  * 额度监控是一张四列表格（行 = 来源，列 = 监控项 / 启用 / 侧边栏展示 / 抓取间隔）：
  * 启用项关掉后不再轮询该来源，展示项只影响侧边栏芯片，关闭监控时后两列置灰不可改。
- * 其余分组为模型统计重定向规则表（ModelRedirectEditor）与会话组（会话 ID 徽标、输入区模型速度读数、
- * 会话声音开关与音量，见 SessionSoundRow）。
+ * 其余分组为模型统计重定向规则表（ModelRedirectEditor）与会话组（会话 ID 显示开关与显示位置、
+ * 输入区模型速度读数、会话声音开关与音量，见 SessionSoundRow）。
  * 两个折叠区自上而下为配置迁移、账本操作（危险度高的在下）；快照 scanning 为真时
  * 清零/重建置灰，展开账本操作区时给出原因——扫描会与写账本交错，服务端也以 usageStats/busy 拒绝。
  */
@@ -17,6 +17,7 @@ import {
   IconChevronDownOutlineRegular,
   IconUserOutlineRegular,
   RiskConfirmation,
+  SegmentedControl,
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import { useState } from 'react';
 
@@ -25,6 +26,7 @@ import { HintCard } from '../../components/HintCard.tsx';
 import { SettingsSwitch } from '../../components/SettingsSwitch.tsx';
 import shared from '../../components/UsageStatsCommon.module.css';
 import { useConfirmOp, type ConfirmOpState } from '../../hooks/useConfirmOp.ts';
+import { useSessionPanelAvailable } from '../../hooks/useSessionPanelAvailable.ts';
 import { useUsageSettingsView } from '../../hooks/useUsageSettings.ts';
 import { fmtFull } from '../../stats.ts';
 
@@ -34,7 +36,7 @@ import { QuotaMonitorTable } from './QuotaMonitorTable.tsx';
 import { SessionSoundRow } from './SessionSoundRow.tsx';
 import css from './SettingsTab.module.css';
 
-import type { UsageSettings } from '../../../types.ts';
+import type { SessionIdPlacement, UsageSettings } from '../../../types.ts';
 import type { UsageSnapshot } from '../../hooks/useSnapshot.ts';
 import type { UsageStatsKey } from '../../locales.ts';
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots';
@@ -69,6 +71,8 @@ export function SettingsTab({
   // 只读分支必须等表单落定（status='ready'）：表单加载中同样报 writable=false，
   // 直接用 !writable 会在每次打开设置页时闪一下并不存在的「不可写」。
   const { status: storageStatus, writable } = useUsageSettingsView();
+  // 旧基座没有会话面板环境行插槽：不显示「显示位置」，标题栏照旧。
+  const sessionPanelAvailable = useSessionPanelAvailable();
   const storageWarning = (() => {
     if (storageStatus === 'unavailable') return t('settings.storageUnavailable');
     if (storageStatus === 'ready' && !writable) return t('settings.storageReadonly');
@@ -121,7 +125,7 @@ export function SettingsTab({
           <span className={css.prefGroupTitle}>{t('settings.sessionGroup')}</span>
           <span className={css.prefGroupCount}>3</span>
         </div>
-        {/* 会话标题旁展示会话 ID，默认开启 */}
+        {/* 会话 ID 显示开关（默认开启）与显示位置（只有基座支持会话面板时才可选） */}
         <label className={css.settingRow}>
           <span className={css.settingText}>
             <span className={css.settingTitle}>{t('settings.showSessionId')}</span>
@@ -132,6 +136,26 @@ export function SettingsTab({
             onToggle={() => onUpdateSettings({ showSessionId: !settings.showSessionId })}
           />
         </label>
+        {sessionPanelAvailable && (
+          <div className={`${css.settingRow} ${css.settingRowControl}`}>
+            <span className={css.settingText}>
+              <span className={css.settingTitle}>{t('settings.sessionIdPlacement')}</span>
+              <span className={css.settingDesc}>{t('settings.sessionIdPlacementHint')}</span>
+            </span>
+            <SegmentedControl<SessionIdPlacement>
+              id="dsh-usage-stats-session-id-placement"
+              className={css.sessionIdPlacement}
+              label={t('settings.sessionIdPlacement')}
+              value={settings.sessionIdPlacement}
+              disabled={!settings.showSessionId}
+              options={[
+                { value: 'header', label: t('settings.sessionIdPlacementHeader') },
+                { value: 'panel', label: t('settings.sessionIdPlacementPanel') },
+              ]}
+              onChange={(value) => onUpdateSettings({ sessionIdPlacement: value })}
+            />
+          </div>
+        )}
         {/* 输入区状态行的模型速度读数，默认开启；关闭后输入区不再渲染该读数（见 src/client/modelSpeed.ts） */}
         <label className={css.settingRow}>
           <span className={css.settingText}>

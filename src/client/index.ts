@@ -1,5 +1,6 @@
 /**
- * 用量统计的浏览器端入口：侧边栏底部动作（今日统计角标 + 模态窗详情）、会话标题旁的 session-id 徽标与输入区状态行的模型速度读数。
+ * 用量统计的浏览器端入口：侧边栏底部动作（今日统计角标 + 模态窗详情）、会话标题旁的 session-id 徽标、
+ * 会话面板「环境」分组的 session-id 行与输入区状态行的模型速度读数。
  *
  * 样式双轨交付见 docs/ARCHITECTURE.md §6，两类偏好存储见 AGENTS.md §8。
  */
@@ -9,9 +10,11 @@ import { createElement } from 'react';
 import { USAGE_SETTINGS_NAMESPACE } from '../utils.ts';
 
 import { SessionIdBadge } from './components/SessionIdBadge.tsx';
+import { SessionIdPanelRow } from './components/SessionIdPanelRow.tsx';
 import { installLegacyStyles } from './legacyStyles.ts';
 import { NS, zh, en } from './locales.ts';
 import { mountUsageStatsRemote } from './remote.ts';
+import { markSessionPanelAvailable } from './sessionPanelSupport.ts';
 import { attachSessionSound } from './sessionSoundMonitor.ts';
 import { attachUsageSettings, detachUsageSettings, migrateLegacySettings } from './settings.ts';
 import { attachViewPrefs } from './viewPrefs.ts';
@@ -82,4 +85,21 @@ export async function apply(ctx: ClientContext): Promise<void> {
     locale: NS,
     order: -20,
   }, (props) => createElement(SessionIdBadge, props)));
+
+  // 会话面板「环境」分组里的会话 ID 行：新基座由 ui-session-panel 声明该插槽，声明生效才注册并标记能力
+  // （设置页据此提供「会话面板」选项）；旧基座没有该插槽，inject 只保持等待、不报错。
+  // 行排序取 10：在基座项目行（0）之后、forge 的 checkout/local changes 行（20/30）之前。
+  ctx.slots.inject('conversation.session.panel.environment.row', () => {
+    const releaseSupport = markSessionPanelAvailable();
+    const disposeRow = ctx.slots.register({
+      name: 'conversation.session.panel.environment.row',
+      id: 'dsh-usage-stats-session-id',
+      locale: NS,
+      order: 10,
+    }, (props) => createElement(SessionIdPanelRow, props));
+    return () => {
+      disposeRow();
+      releaseSupport();
+    };
+  });
 }

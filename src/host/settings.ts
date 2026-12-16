@@ -53,6 +53,7 @@ export const UsageSettingsSchema = Schema.object({
   showZaiInSidebar: Schema.boolean().default(USAGE_SETTINGS_DEFAULTS.showZaiInSidebar).volatile(),
   zaiFetchMinutes: Schema.number().default(ZAI_FETCH_DEFAULT_MINUTES).volatile(),
   showSessionId: Schema.boolean().default(USAGE_SETTINGS_DEFAULTS.showSessionId).volatile(),
+  sessionIdPlacement: Schema.string().default(USAGE_SETTINGS_DEFAULTS.sessionIdPlacement).volatile(),
   modelSpeedEnabled: Schema.boolean().default(USAGE_SETTINGS_DEFAULTS.modelSpeedEnabled).volatile(),
   sessionSoundEnabled: Schema.boolean().default(USAGE_SETTINGS_DEFAULTS.sessionSoundEnabled).volatile(),
   sessionSoundIgnoreSubagent: Schema.boolean().default(USAGE_SETTINGS_DEFAULTS.sessionSoundIgnoreSubagent).volatile(),
