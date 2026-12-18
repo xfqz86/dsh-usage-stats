@@ -496,7 +496,7 @@ export interface LiveSpeedSample extends SpeedSample {
   estimatedTokens: boolean;
 }
 
-/** 进行中调用的实时存储：只在图表订阅（详情卡展开）时计算与定时发布。 */
+/** 进行中调用的实时存储：只在图表订阅（详情卡展开或会话面板分栏显示）时计算与定时发布。 */
 export type SpeedLiveStore = ObservableSnapshot<LiveSpeedSample | null>;
 
 /** 条目读数组件从注入钩子拿到的两份数据：已完成快照与进行中调用的实时存储（绑定未就绪时为 null）。 */
@@ -596,7 +596,7 @@ function liveOutputTokens(progress: LiveProgress): { tokens: number; estimated: 
 /**
  * 为一个会话事件源创建增量速度存储。
  * 调用完成（新增 assistant/message）或阶段变化时通知已完成订阅者；流式 chunk 不引起重算或
- * 重渲染。另带进行中调用的实时存储：只有存在订阅者（详情卡展开的图表）时才跟踪流式 chunk、
+ * 重渲染。另带进行中调用的实时存储：只有存在订阅者（详情卡展开或会话面板分栏显示的图表）时才跟踪流式 chunk、
  * 开启 0.5s 定时器并发布虚位读数，最后一个订阅退订即停表清空。
  * @param source - 会话事件窗口。
  * @param session - 会话快照（提供 running）；省略时按未运行处理。
@@ -625,7 +625,7 @@ export function createSpeedStore(
     publish();
   };
 
-  // ---- 进行中调用的实时虚位（只服务展开的图表订阅者） ----
+  // ---- 进行中调用的实时虚位（只服务可见图表的订阅者） ----
   const liveListeners = new Set<() => void>();
   let liveCurrent: LiveSpeedSample | null = null;
   let progress: LiveProgress | null = null;

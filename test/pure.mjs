@@ -1781,6 +1781,15 @@ describe('偏好设置：归一化与写入操作', () => {
     assert.deepEqual(settingOps({ modelSpeedEnabled: false }), [{ op: 'set', path: ['modelSpeedEnabled'], value: false }]);
   });
 
+  it('会话面板模型速度图表开关默认开启，非布尔回退默认', () => {
+    assert.equal(USAGE_SETTINGS_DEFAULTS.modelSpeedPanelEnabled, true);
+    assert.equal(normalizeUsageSettings({}).modelSpeedPanelEnabled, true);
+    assert.equal(normalizeUsageSettings({ modelSpeedPanelEnabled: true }).modelSpeedPanelEnabled, true);
+    assert.equal(normalizeUsageSettings({ modelSpeedPanelEnabled: false }).modelSpeedPanelEnabled, false);
+    assert.equal(normalizeUsageSettings({ modelSpeedPanelEnabled: 'yes' }).modelSpeedPanelEnabled, true);
+    assert.deepEqual(settingOps({ modelSpeedPanelEnabled: false }), [{ op: 'set', path: ['modelSpeedPanelEnabled'], value: false }]);
+  });
+
   it('会话声音默认开启，六类场景各有默认音色，子代理默认全静音', () => {
     assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundEnabled, true);
     assert.equal(USAGE_SETTINGS_DEFAULTS.sessionSoundIgnoreSubagent, false);

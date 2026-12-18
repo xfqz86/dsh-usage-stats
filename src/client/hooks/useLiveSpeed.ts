@@ -1,5 +1,5 @@
 /**
- * 订阅进行中调用的实时速度：详情卡展开时才传入实时存储，收起传 null 即退订停表。
+ * 订阅进行中调用的实时速度：图表可见时（详情卡展开或会话面板分栏显示）传入实时存储，收起或关闭传 null 即退订停表。
  */
 
 import { useCallback, useSyncExternalStore } from 'react';
@@ -11,7 +11,7 @@ const NOOP_SUBSCRIBE = (): (() => void) => () => {};
 
 /**
  * 读取进行中调用的实时样本。
- * @param store - 详情卡展开时的实时存储；收起传 null，不触发任何实时计算或定时器。
+ * @param store - 图表可见时的实时存储；收起或关闭传 null，不触发任何实时计算或定时器。
  * @returns 当前进行中样本；没有进行中调用时返回 null。
  */
 export function useLiveSpeed(store: SpeedLiveStore | null): LiveSpeedSample | null {

@@ -1,10 +1,11 @@
 /**
- * 详情卡顶部的模型速度小图表：每次调用一根 ATPS 柱，TTFT 用折线叠加（两套纵轴各自缩放）；
- * 进行中的调用由上游在展开时订阅，追加为最后一列虚线虚位、实时柱与 TTFT 点（等待首个
+ * 模型速度小图表（详情卡与会话面板「模型速度」分栏共用）：每次调用一根 ATPS 柱，TTFT 用折线叠加（两套纵轴各自缩放）；
+ * 进行中的调用由上游在图表可见时订阅（详情卡展开或会话面板分栏显示），追加为最后一列虚线虚位、实时柱与 TTFT 点（等待首个
  * token 时点随已等待时间上涨，返回后固定）。
  *
- * 最多展示最近 50 次；鼠标移到任意一列上，浮出的读数卡固定在详情卡外侧（图表外面）
- * 显示该次调用的完整数据，不压住图形。
+ * 最多展示最近 50 次；鼠标移到任意一列上，浮出的读数卡固定在图表所在卡片外侧（详情卡或
+ * 会话面板，不压住图形）显示该次调用的完整数据：默认先试右侧，会话面板贴右停靠时用
+ * tipSide='left' 先试左侧，避免读数卡溢出视口。
  */
 
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -47,6 +48,8 @@ export interface SpeedChartProps {
   live: LiveSpeedSample | null
   /** 本插件的翻译函数。 */
   t: TranslateNS<typeof NS>
+  /** 读数卡优先展开的一侧：auto 先右后左（详情卡居中），left 先左后右（会话面板贴右停靠）。 */
+  tipSide?: 'auto' | 'left'
 }
 
 /** 读数卡上的一行。 */
@@ -66,8 +69,8 @@ interface TipPosition {
   top: number
 }
 
-/** ATPS 柱 + TTFT 折线，悬停时在详情卡外侧显示该次调用的读数卡。 */
-export function SpeedChart({ samples, live, t }: SpeedChartProps) {
+/** ATPS 柱 + TTFT 折线，悬停时在图表所在卡片（详情卡或会话面板）外侧显示该次调用的读数卡。 */
+export function SpeedChart({ samples, live, t, tipSide = 'auto' }: SpeedChartProps) {
   const recent = useMemo(() => {
     const items: readonly (SpeedSample | LiveSpeedSample)[] = live === null ? samples : [...samples, live];
     return items.slice(-MAX_CHART_SAMPLES);
@@ -93,7 +96,8 @@ export function SpeedChart({ samples, live, t }: SpeedChartProps) {
   const ttftRising = live !== null && activeLive && !live.ttftFixed;
   const estimated = live !== null && activeLive && live.estimatedTokens;
 
-  // 读数卡贴详情卡外侧：右侧放得下就贴右，否则贴左；再不行就夹在视口里。
+  // 读数卡贴图表所在卡片（详情卡或会话面板）外侧：auto 先右后左（详情卡居中），
+  // left 先左后右（会话面板贴右停靠，放右侧会溢出视口）；两侧都放不下时退到卡片上下方。
   useLayoutEffect(() => {
     if (hovered === null) {
       setTip(null);
@@ -103,22 +107,36 @@ export function SpeedChart({ samples, live, t }: SpeedChartProps) {
       const chart = chartRef.current;
       if (chart === null) return;
       const chartRect = chart.getBoundingClientRect();
-      const panel = chart.closest('[role="dialog"]');
+      const panel = chart.closest('[role="dialog"], [data-session-panel]');
       const panelRect = (panel ?? chart).getBoundingClientRect();
       const height = tipRef.current?.offsetHeight ?? TIP_HEIGHT;
       const right = panelRect.right + TIP_GAP;
       const left = panelRect.left - TIP_GAP - TIP_WIDTH;
       const rightFits = right + TIP_WIDTH <= window.innerWidth - TIP_EDGE;
       const leftFits = left >= TIP_EDGE;
-      if (rightFits || leftFits) {
-        setTip({ left: rightFits ? right : left, top: clamp(chartRect.top, TIP_EDGE, window.innerHeight - height - TIP_EDGE) });
+      let side: number | null = null;
+      if (tipSide === 'left') {
+        if (leftFits) side = left;
+        else if (rightFits) side = right;
+      } else if (rightFits) {
+        side = right;
+      } else if (leftFits) {
+        side = left;
+      }
+      if (side !== null) {
+        setTip({ left: side, top: clamp(chartRect.top, TIP_EDGE, window.innerHeight - height - TIP_EDGE) });
         return;
       }
-      // 两侧都放不下（窗口很窄）：退到详情卡正上方，上方也没位置就放正下方，横向对齐图表。
+      // 两侧都放不下（窗口很窄）：退到卡片正上方，上方也没位置就放正下方，横向对齐图表；
+      // 上下同样越界时贴着视口夹紧，任何尺寸下读数卡都不溢出。
       const above = panelRect.top - TIP_GAP - height;
+      const below = panelRect.bottom + TIP_GAP;
+      let fallbackTop = chartRect.top;
+      if (above >= TIP_EDGE) fallbackTop = above;
+      else if (below <= window.innerHeight - height - TIP_EDGE) fallbackTop = below;
       setTip({
         left: clamp(chartRect.left, TIP_EDGE, window.innerWidth - TIP_WIDTH - TIP_EDGE),
-        top: above >= TIP_EDGE ? above : panelRect.bottom + TIP_GAP,
+        top: clamp(fallbackTop, TIP_EDGE, window.innerHeight - height - TIP_EDGE),
       });
     };
     update();
@@ -128,7 +146,7 @@ export function SpeedChart({ samples, live, t }: SpeedChartProps) {
       window.removeEventListener('resize', update);
       window.removeEventListener('scroll', update, true);
     };
-  }, [hovered, activeLive]);
+  }, [hovered, activeLive, tipSide]);
 
   return (
     <div className={css.wrap}>

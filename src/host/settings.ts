@@ -55,6 +55,7 @@ export const UsageSettingsSchema = Schema.object({
   showSessionId: Schema.boolean().default(USAGE_SETTINGS_DEFAULTS.showSessionId).volatile(),
   sessionIdPlacement: Schema.string().default(USAGE_SETTINGS_DEFAULTS.sessionIdPlacement).volatile(),
   modelSpeedEnabled: Schema.boolean().default(USAGE_SETTINGS_DEFAULTS.modelSpeedEnabled).volatile(),
+  modelSpeedPanelEnabled: Schema.boolean().default(USAGE_SETTINGS_DEFAULTS.modelSpeedPanelEnabled).volatile(),
   sessionSoundEnabled: Schema.boolean().default(USAGE_SETTINGS_DEFAULTS.sessionSoundEnabled).volatile(),
   sessionSoundIgnoreSubagent: Schema.boolean().default(USAGE_SETTINGS_DEFAULTS.sessionSoundIgnoreSubagent).volatile(),
   sessionSoundCompletionSound: Schema.string().default(USAGE_SETTINGS_DEFAULTS.sessionSoundCompletionSound).volatile(),

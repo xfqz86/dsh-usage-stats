@@ -401,6 +401,8 @@ export interface UsageSettings {
   sessionIdPlacement: SessionIdPlacement
   /** 是否在输入区状态行展示本会话的模型速度读数（平均 TTFT / ATPS），默认开启。 */
   modelSpeedEnabled: boolean
+  /** 是否在会话面板展示本会话的模型速度图表（TTFT 折线 / ATPS 柱），默认开启；仅基座声明会话面板分栏插槽时生效。 */
+  modelSpeedPanelEnabled: boolean
   /** 会话声音总开关：六类场景按下面的声音与音量播放提示音，默认开启。 */
   sessionSoundEnabled: boolean
   /** 忽略子代理事件：打开后子代理通道全部静音，不必逐场景改。 */

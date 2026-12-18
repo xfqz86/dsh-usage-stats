@@ -7,7 +7,7 @@
  * 额度监控是一张四列表格（行 = 来源，列 = 监控项 / 启用 / 侧边栏展示 / 抓取间隔）：
  * 启用项关掉后不再轮询该来源，展示项只影响侧边栏芯片，关闭监控时后两列置灰不可改。
  * 其余分组为模型统计重定向规则表（ModelRedirectEditor）与会话组（会话 ID 显示开关与显示位置、
- * 输入区模型速度读数、会话声音开关与音量，见 SessionSoundRow）。
+ * 输入区模型速度读数、会话面板模型速度图表、会话声音开关与音量，见 SessionSoundRow）。
  * 两个折叠区自上而下为配置迁移、账本操作（危险度高的在下）；快照 scanning 为真时
  * 清零/重建置灰，展开账本操作区时给出原因——扫描会与写账本交错，服务端也以 usageStats/busy 拒绝。
  */
@@ -71,7 +71,7 @@ export function SettingsTab({
   // 只读分支必须等表单落定（status='ready'）：表单加载中同样报 writable=false，
   // 直接用 !writable 会在每次打开设置页时闪一下并不存在的「不可写」。
   const { status: storageStatus, writable } = useUsageSettingsView();
-  // 旧基座没有会话面板环境行插槽：不显示「显示位置」，标题栏照旧。
+  // 旧基座没有会话面板插槽：不显示「显示位置」与「在会话面板显示模型速度图表」，按旧行为处理。
   const sessionPanelAvailable = useSessionPanelAvailable();
   const storageWarning = (() => {
     if (storageStatus === 'unavailable') return t('settings.storageUnavailable');
@@ -116,7 +116,7 @@ export function SettingsTab({
         />
       </div>
 
-      {/* 会话分组：标题旁 session-id 徽标、输入区模型速度读数、会话声音三组开关 */}
+      {/* 会话分组：会话 ID 显示（含位置）、模型速度（输入区读数 + 会话面板图表）、会话声音三组开关 */}
       <div className={css.prefGroup}>
         <div className={css.prefGroupHead}>
           <span className={css.prefGroupIcon} aria-hidden>
@@ -167,6 +167,19 @@ export function SettingsTab({
             onToggle={() => onUpdateSettings({ modelSpeedEnabled: !settings.modelSpeedEnabled })}
           />
         </label>
+        {/* 会话面板「模型速度」分栏，默认开启；只在基座声明了会话面板插槽时提供（旧基座没有分栏可挂） */}
+        {sessionPanelAvailable && (
+          <label className={css.settingRow}>
+            <span className={css.settingText}>
+              <span className={css.settingTitle}>{t('settings.modelSpeedPanel')}</span>
+              <span className={css.settingDesc}>{t('settings.modelSpeedPanelHint')}</span>
+            </span>
+            <SettingsSwitch
+              checked={settings.modelSpeedPanelEnabled}
+              onToggle={() => onUpdateSettings({ modelSpeedPanelEnabled: !settings.modelSpeedPanelEnabled })}
+            />
+          </label>
+        )}
         {/* 会话声音：六类场景各自的声音与 0–300% 音量（见 SessionSoundRow） */}
         <SessionSoundRow settings={settings} onUpdateSettings={onUpdateSettings} t={t} />
       </div>

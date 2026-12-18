@@ -83,7 +83,7 @@ dsh-usage-stats/
 │   │   │   ├── SettingsSwitch.module.css ← 设置 Tab 的开关控件（SettingsSwitch，role="switch"）：off 用描边色填充， on 用成功绿，滑块用前景色（token 配色，深色模式随之翻转）。
 │   │   │   ├── SettingsSwitch.tsx ← 设置 Tab 的开关控件（role="switch"）。
 │   │   │   ├── SpeedChart.module.css ← 详情卡顶部的双轴小图表：ATPS 柱 + TTFT 折线。
-│   │   │   ├── SpeedChart.tsx ← 详情卡顶部的模型速度小图表：每次调用一根 ATPS 柱，TTFT 用折线叠加（两套纵轴各自缩放）； 进行中的调用由上游在展开时订阅，追加为最后一列虚线虚位、实时柱与 TTFT 点（等待首个 token 时点随已等待时间上涨，返回后固定）。
+│   │   │   ├── SpeedChart.tsx ← 模型速度小图表（详情卡与会话面板「模型速度」分栏共用）：每次调用一根 ATPS 柱，TTFT 用折线叠加（两套纵轴各自缩放）； 进行中的调用由上游在图表可见时订阅（详情卡展开或会话面板分栏显示），追加为最后一列虚线虚位、实时柱与 TTFT 点（等待首个 token 时点随已等待时间上涨，返回后固定）。
 │   │   │   ├── StackedBar.module.css ← 堆叠柱状图（StackedBar）：两种模式共用外壳样式，图例最大宽度按模式用变体类区分（date 70% / model 60%）。
 │   │   │   ├── StackedBar.tsx ← 堆叠柱状图 StackedBar：date 模式按 token 类型（输入/输出/缓存）堆叠并叠加缓存命中率折线， model 模式按模型堆叠；每日一柱，横向滚动。
 │   │   │   ├── ThSortable.module.css ← 可排序表头按钮（ThSortable）：整列可点击，右对齐数值列，首列左对齐；颜色全部使用设计 token。
@@ -97,11 +97,11 @@ dsh-usage-stats/
 │   │   │   ├── useCopySessionId.ts ← 会话 ID 复制交互：把 sessionId 写入剪贴板，成功短暂切换为「已复制」， 失败静默无反馈；卸载时清理计时器。
 │   │   │   ├── useDateDetail.ts ← 单日明细的浏览器端取数：日期页点某行的「明细」链接时，按该行的本地日零点查一次 usageStats/dateDetail；没有打开的日期时不发请求。
 │   │   │   ├── useIntervalText.ts ← 三路额度抓取间隔的输入框状态（浏览器端）：本地文本态随打随改，失焦/回车时夹取提交并回写规范值， 避免每键回跳；input ref 收归内部，调用方只需展开 field。
-│   │   │   ├── useLiveSpeed.ts ← 订阅进行中调用的实时速度：详情卡展开时才传入实时存储，收起传 null 即退订停表。
+│   │   │   ├── useLiveSpeed.ts ← 订阅进行中调用的实时速度：图表可见时（详情卡展开或会话面板分栏显示）传入实时存储，收起或关闭传 null 即退订停表。
 │   │   │   ├── useModelDetail.ts ← 模型明细的浏览器端取数：点某行的「明细」链接时按「目标 + 归并来源」各查一次 usageStats/modelDetail，用 mergeModelDetails 合成一行；没有打开的行时不发请求。
 │   │   │   ├── useQuota.ts ← 额度轮询 hooks（浏览器端）：共享轮询骨架 useQuota + Go/DeepSeek/Z.ai 三路薄包装。
 │   │   │   ├── useSessionDetail.ts ← 会话明细的浏览器端取数：会话页点主会话行的「明细」链接时，按该行的折叠会话集合 （主会话 + 展平的全部子代理）查一次 usageStats/sessionDetail；没有打开的行时不发请求。
-│   │   │   ├── useSessionPanelAvailable.ts ← 会话面板能力 hook：订阅运行时插槽探测结果（见 ../sessionPanelSupport.ts）， 设置页据此决定是否提供「显示位置：标题栏 / 会话面板」。
+│   │   │   ├── useSessionPanelAvailable.ts ← 会话面板能力 hook：订阅运行时插槽探测结果（见 ../sessionPanelSupport.ts）， 设置页据此决定是否提供「显示位置：标题栏 / 会话面板」与「在会话面板显示模型速度图表」。
 │   │   │   ├── useSnapshot.ts ← 用量统计浏览器端（Client）的快照轮询。
 │   │   │   ├── useSortTable.ts ← 日期 / 会话 / 模型三表的排序与分页状态机（浏览器端）：默认降序、同列点击翻转、 换列回到降序、排序切换回第 1 页、页码夹取到有效范围。
 │   │   │   ├── useUpdateCheck.ts ← 「关于」页的更新检查 hook：面板打开时自动查一次，手动检查带 force 绕过服务端缓存。
@@ -154,18 +154,20 @@ dsh-usage-stats/
 │   │   │   │   ├── SettingsTab.module.css ← 设置 Tab SettingsTab：操作按钮含重建账本状态、偏好设置行、可折叠分区（账本操作、配置迁移） 与底部页脚。
 │   │   │   │   └── SettingsTab.tsx ← 设置 Tab：偏好设置、配置迁移折叠区、账本操作折叠区与底部页脚。
 │   │   │   ├── ModelSpeedDock.tsx ← 输入区状态行读数条目的入口：按设置门控，并在挂载期间维护一个会话速度存储。
+│   │   │   ├── ModelSpeedPanelSection.module.css ← 会话面板「模型速度」分栏：正文图表与标题尾部（阶段胶囊 + 调用次数）。
+│   │   │   ├── ModelSpeedPanelSection.tsx ← 会话面板「模型速度」分栏的入口：分栏正文（TTFT 折线 + ATPS 柱图）与标题尾部的阶段/调用次数， 两者按同一个偏好门控、共用同一套速度读数钩子。
 │   │   │   ├── UsageStatsFooter.module.css ← 侧边栏底部动作层，支持宽列与 56px rail 两种形态，几何与 harness 的 CordisPanel 侧边栏底部动作一致；颜色全部使用设计 token。
 │   │   │   ├── UsageStatsFooter.tsx ← 注册在 `sidebar.footer.action` 插槽的侧边栏底部动作：今日用量触发件与 Z.ai / OpenCode Go / DeepSeek 三路额度行，宽列与 56px rail 两种形态， 均可整块点击打开模态窗详情（UsageStatsPanel）。
 │   │   │   ├── UsageStatsPanel.module.css ← 用量统计模态窗壳 UsageStatsPanel：headless Modal 卡片内的 chrome —— 头部、Tab 栏、可滚动内容区。
 │   │   │   └── UsageStatsPanel.tsx ← 用量统计的详情视图：侧边栏底部按钮打开的居中模态窗，头部 + Tab 栏 + 内容区。
 │   │   ├── api.ts ← usageStats 命名空间的浏览器端调用约定：调用前经 usageStatsRemote() 取命名空间服务。
 │   │   ├── configTransfer.ts ← 配置串编解码：把整份偏好打包成可复制粘贴的 Base64 文本，并反向解析。
-│   │   ├── index.ts ← 用量统计的浏览器端入口：侧边栏底部动作（今日统计角标 + 模态窗详情）、会话标题旁的 session-id 徽标、 会话面板「环境」分组的 session-id 行与输入区状态行的模型速度读数。
+│   │   ├── index.ts ← 用量统计的浏览器端入口：侧边栏底部动作（今日统计角标 + 模态窗详情）、会话标题旁的 session-id 徽标、 会话面板「环境」分组的 session-id 行与「模型速度」分栏、输入区状态行的模型速度读数。
 │   │   ├── legacyStyles.ts ← 旧版 shell 的样式兜底：新版 shell 在挂载期按 `meta().stylesheets` 安装模块样式表，旧版不会。
 │   │   ├── locales.ts ← 用量统计界面文案字典，类型化写法与 harness 的 ui-cordis 命名空间一致。
 │   │   ├── modelSpeed.ts ← 模型速度纯逻辑：把会话事件窗口折叠成每次调用的 TTFT / ATPS 样本与汇总，附带阶段判定、进行中调用的实时虚位与详情卡图表几何。
 │   │   ├── remote.ts ← usageStats 命名空间的浏览器端挂载与调用入口：apply 内挂载手写贡献，hooks 经 usageStatsRemote() 取服务。
-│   │   ├── sessionPanelSupport.ts ← 会话面板能力探测：新版基座的 ui-session-panel 声明 `conversation.session.panel.environment.row` 插槽，旧基座没有该插槽。
+│   │   ├── sessionPanelSupport.ts ← 会话面板能力探测：新版基座的 ui-session-panel 声明 `conversation.session.panel.environment.row` 插槽（以及同包的 `conversation.session.panel.section`），旧基座没有该插槽。
 │   │   ├── sessionSound.ts ← 会话声音播放引擎：五种内置合成音 + 本地音频文件，音量按 0–300% 缩放，同一事件的重复触发 由去重闸门与跨标签页中继压成一声。
 │   │   ├── sessionSoundMonitor.ts ← 会话声音的事件接线：订阅会话状态与目标投影，把变化按「主 Agent / 子代理」与六类场景派发成提示音。
 │   │   ├── settings.ts ← 浏览器端插件偏好存储：配置类偏好绑定服务端 `usage-stats` 插件条目（profile 配置文档里的 Loader 条目）的设置表单。

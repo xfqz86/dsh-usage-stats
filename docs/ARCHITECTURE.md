@@ -136,11 +136,17 @@
 
 ## 7. 模型速度读数（浏览器端，不进账本）
 
-- 形态：输入区状态行（`conversation.composer.dock`，entry id `dsh-usage-stats-speed`）的只读读数，
-  点击弹出详情卡（每次调用的 ATPS 柱 + TTFT 折线，平均/最近/最小/最大表）。只读当前会话的客户端
-  事件窗口（`ctx.sessions.binding(sessionId).eventSource`），挂载后主动读完历史分页；不发请求、不写账本；设置
-  `modelSpeedEnabled`（默认开）关闭时 entry 渲染空，不建会话事件订阅；偏好未落定前同样先不挂载，
-  存储随条目挂载而建、随卸载（切走会话或关闭开关）解绑。
+- 形态：两个入口共用同一套读数与图表。输入区状态行（`conversation.composer.dock`，entry id
+  `dsh-usage-stats-speed`）只显示读数，点击弹出详情卡（每次调用的 ATPS 柱 + TTFT 折线，平均/最近/最小/最大表）；
+  会话面板「模型速度」分栏（`conversation.session.panel.section`，id `dsh-usage-stats-model-speed`，order 50，
+  紧跟内置「环境」）常驻显示同一张图，正文只画图表，阶段胶囊与调用次数注册在标题尾部
+  （`conversation.session.panel.section.actions`，同一个 id）；没有已完成样本且无进行中调用时正文返回空，
+  面板按空分栏隐藏整节。输入区详情卡内的悬停读数卡优先贴卡片右侧；会话面板贴右停靠，读数卡优先贴分栏左侧
+  （左侧放不下才回落右侧，两侧都不行时退到上下方并夹在视口内）。
+  两处入口都只读当前会话的客户端事件窗口（`ctx.sessions.binding(sessionId).eventSource`），挂载后主动读完历史分页；
+  不发请求、不写账本；`modelSpeedEnabled`（默认开，输入区）与 `modelSpeedPanelEnabled`（默认开，会话面板）
+  各自门控，关闭时渲染空、不建会话事件订阅；偏好未落定前同样先不挂载，存储随条目挂载而建、随卸载
+  （切走会话或关闭开关）解绑。旧基座没有会话面板插槽时注入只保持等待，设置页也不提供对应开关。
 - 一次调用 = 一个 `assistant/message`，`step/start` 是该 step 的起点（turn:step 组合键）。
 - TTFT = `step/start` → stream 第一个 token 增量；重试步取第一条 `assistant/attempt` 的首 token
   （与 dsh 自身的会话速度口径一致）。
@@ -151,14 +157,14 @@
   `binding.session.loadOlder()` 逐页读完，读数随每页到达逐步补齐，直到会话顶部。刷新页面后同样
   自动补齐，不依赖用户滚动；关闭设置或切走会话即停止。窗口整体替换/前插时全量重建，追加时增量
   折叠；已完成口径的折叠只看 durable 事件，流式 chunk 不触发重算，也不进入汇总。
-- 进行中调用（`step/start` 之后、`assistant/message` 或 `step/end` 之前）：详情卡展开时图表
+- 进行中调用（`step/start` 之后、`assistant/message` 或 `step/end` 之前）：图表可见时（详情卡展开或会话面板「模型速度」分栏显示）图表
   末尾出现虚线虚位列；首个 token 到达前，TTFT 点从 0（基线）随已等待时间（`step/start` 到现在）
   上涨，等待中的点不参与纵轴量程（没有已完成 TTFT 样本时默认 5s，超出则夹在绘图区顶边），首个
   token 增量到达后固定为实际 TTFT 并纳入纵轴，完成前后位置不变。ATPS 在调用过程中用流式文本
   估算输出 tokens（CJK 每字 1 token、其余 4 字符 1 token，`usage` chunk 到达后改用其
   outputTokens）÷ `step/start` 到当前的已用时间，以 0.5s 节拍刷新；读数卡标出「调用中」、
-  等待中 TTFT 的 ≈ 与估算值。实时存储只在有订阅者（详情卡展开）时跟踪窗口里的 transient
-  `assistant/live-chunk` 并起定时器，收起即退订、停表、清空，再展开时从窗口里仍在的 transient 行
+  等待中 TTFT 的 ≈ 与估算值。实时存储只在有订阅者（详情卡展开或分栏显示）时跟踪窗口里的 transient
+  `assistant/live-chunk` 并起定时器，收起或关闭分栏即退订、停表、清空，再显示时从窗口里仍在的 transient 行
   重放恢复；每个 chunk 只累加计数，不触发渲染。失败 attempt 结算后清零该 attempt 的输出估算，
   TTFT 沿用 step 的首个 token；调用完成时用 `assistant/message` 的持久化样本替换虚位，取消或
   会话停跑时虚位消失。虚位与实时估算不进入平均/最近/最小/最大与调用次数。
