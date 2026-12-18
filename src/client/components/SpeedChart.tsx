@@ -1,5 +1,7 @@
 /**
- * 详情卡顶部的模型速度小图表：每次调用一根 ATPS 柱，TTFT 用折线叠加（两套纵轴各自缩放）。
+ * 详情卡顶部的模型速度小图表：每次调用一根 ATPS 柱，TTFT 用折线叠加（两套纵轴各自缩放）；
+ * 进行中的调用由上游在展开时订阅，追加为最后一列虚线虚位、实时柱与 TTFT 点（等待首个
+ * token 时点随已等待时间上涨，返回后固定）。
  *
  * 最多展示最近 50 次；鼠标移到任意一列上，浮出的读数卡固定在详情卡外侧（图表外面）
  * 显示该次调用的完整数据，不压住图形。
@@ -10,7 +12,7 @@ import { createPortal } from 'react-dom';
 
 import { clamp } from '../../utils.ts';
 import { type NS } from '../locales.ts';
-import { buildChartGeometry, formatRate, formatTtft, type SpeedSample } from '../modelSpeed.ts';
+import { buildChartGeometry, formatRate, formatTtft, type LiveSpeedSample, type SpeedSample } from '../modelSpeed.ts';
 
 import css from './SpeedChart.module.css';
 
@@ -39,8 +41,10 @@ function formatCallTime(time: number): string {
 
 /** 图表的组件属性。 */
 export interface SpeedChartProps {
-  /** 当前会话的全部调用样本（按时间顺序）。 */
+  /** 当前会话的全部已完成调用样本（按时间顺序）。 */
   samples: readonly SpeedSample[]
+  /** 进行中调用的实时样本；没有时 null，有则追加为最后一列虚位。 */
+  live: LiveSpeedSample | null
   /** 本插件的翻译函数。 */
   t: TranslateNS<typeof NS>
 }
@@ -63,15 +67,31 @@ interface TipPosition {
 }
 
 /** ATPS 柱 + TTFT 折线，悬停时在详情卡外侧显示该次调用的读数卡。 */
-export function SpeedChart({ samples, t }: SpeedChartProps) {
-  const recent = useMemo(() => samples.slice(-MAX_CHART_SAMPLES), [samples]);
-  const geometry = useMemo(() => buildChartGeometry(recent, VIEW_WIDTH, VIEW_HEIGHT), [recent]);
+export function SpeedChart({ samples, live, t }: SpeedChartProps) {
+  const recent = useMemo(() => {
+    const items: readonly (SpeedSample | LiveSpeedSample)[] = live === null ? samples : [...samples, live];
+    return items.slice(-MAX_CHART_SAMPLES);
+  }, [samples, live]);
+  const liveIndex = live === null ? null : recent.length - 1;
+  const liveFixed = live?.ttftFixed ?? true;
+  const geometry = useMemo(
+    () => buildChartGeometry(
+      recent,
+      VIEW_WIDTH,
+      VIEW_HEIGHT,
+      liveIndex === null ? null : { sample: liveIndex, ttftPending: !liveFixed },
+    ),
+    [recent, liveIndex, liveFixed],
+  );
   const [hovered, setHovered] = useState<number | null>(null);
   const [tip, setTip] = useState<TipPosition | null>(null);
   const chartRef = useRef<SVGSVGElement | null>(null);
   const tipRef = useRef<HTMLDivElement | null>(null);
   const last = recent.length - 1;
   const active = hovered === null ? undefined : recent[hovered];
+  const activeLive = live !== null && hovered === last;
+  const ttftRising = live !== null && activeLive && !live.ttftFixed;
+  const estimated = live !== null && activeLive && live.estimatedTokens;
 
   // 读数卡贴详情卡外侧：右侧放得下就贴右，否则贴左；再不行就夹在视口里。
   useLayoutEffect(() => {
@@ -108,7 +128,7 @@ export function SpeedChart({ samples, t }: SpeedChartProps) {
       window.removeEventListener('resize', update);
       window.removeEventListener('scroll', update, true);
     };
-  }, [hovered]);
+  }, [hovered, activeLive]);
 
   return (
     <div className={css.wrap}>
@@ -122,12 +142,25 @@ export function SpeedChart({ samples, t }: SpeedChartProps) {
         >
           <line className={css.grid} x1={0} y1={geometry.midline} x2={VIEW_WIDTH} y2={geometry.midline} />
           <line className={css.grid} x1={0} y1={geometry.baseline} x2={VIEW_WIDTH} y2={geometry.baseline} />
+          {geometry.liveSlot !== null && (
+            <rect
+              className={css.liveSlot}
+              data-slot="true"
+              aria-hidden
+              x={geometry.liveSlot.x}
+              y={geometry.liveSlot.y}
+              width={geometry.liveSlot.width}
+              height={geometry.liveSlot.height}
+              rx={1.5}
+            />
+          )}
           {geometry.bars.map(bar => (
             <rect
               key={`bar-${recent[bar.sample]?.index ?? bar.sample}`}
               className={css.bar}
               data-bar="true"
               data-last={bar.sample === last ? 'true' : undefined}
+              data-live={bar.sample === liveIndex ? 'true' : undefined}
               data-active={hovered === bar.sample ? 'true' : undefined}
               x={bar.x}
               y={bar.y}
@@ -144,6 +177,8 @@ export function SpeedChart({ samples, t }: SpeedChartProps) {
               key={`dot-${recent[dot.sample]?.index ?? dot.sample}`}
               className={css.dot}
               data-last={dot.sample === last ? 'true' : undefined}
+              data-live={dot.sample === liveIndex ? 'true' : undefined}
+              data-pending={dot.sample === liveIndex && live !== null && !live.ttftFixed ? 'true' : undefined}
               data-active={hovered === dot.sample ? 'true' : undefined}
               cx={dot.cx}
               cy={dot.cy}
@@ -177,7 +212,7 @@ export function SpeedChart({ samples, t }: SpeedChartProps) {
             {t('speed.chart.atps')}
           </span>
         </span>
-        {samples.length > MAX_CHART_SAMPLES && (
+        {samples.length + (live === null ? 0 : 1) > MAX_CHART_SAMPLES && (
           <span className={css.recent}>{t('speed.chart.recent', { count: MAX_CHART_SAMPLES })}</span>
         )}
       </div>
@@ -194,16 +229,31 @@ export function SpeedChart({ samples, t }: SpeedChartProps) {
         >
           <div className={css.tipTitle}>
             <span>{t('speed.readout.call', { index: active.index })}</span>
-            <span className={css.tipTime}>{formatCallTime(active.time)}</span>
+            {activeLive
+              ? <span className={css.tipLive}>{t('speed.readout.live')}</span>
+              : <span className={css.tipTime}>{formatCallTime(active.time)}</span>}
           </div>
-          <TipRow kind="ttft" label={t('speed.readout.ttft')} value={active.ttftMs === null ? '—' : formatTtft(active.ttftMs)} />
+          <TipRow
+            kind="ttft"
+            label={t('speed.readout.ttft')}
+            value={active.ttftMs === null ? '—' : `${ttftRising ? '≈ ' : ''}${formatTtft(active.ttftMs)}`}
+          />
           <TipRow
             kind="atps"
             label={t('speed.readout.atps')}
-            value={active.atps === null ? '—' : `${formatRate(active.atps)} tok/s`}
+            value={active.atps === null ? '—' : `${estimated ? '≈ ' : ''}${formatRate(active.atps)} tok/s`}
           />
-          <TipRow kind="tokens" label={t('speed.readout.tokens')} value={active.outputTokens === null ? '—' : active.outputTokens.toLocaleString()} />
-          <TipRow kind="total" label={t('speed.readout.total')} value={active.totalMs === null ? '—' : formatTtft(active.totalMs)} />
+          <TipRow
+            kind="tokens"
+            label={t('speed.readout.tokens')}
+            value={active.outputTokens === null ? '—' : `${estimated ? '≈ ' : ''}${active.outputTokens.toLocaleString()}`}
+          />
+          <TipRow
+            kind="total"
+            label={activeLive ? t('speed.readout.elapsed') : t('speed.readout.total')}
+            value={active.totalMs === null ? '—' : formatTtft(active.totalMs)}
+          />
+          {activeLive && <div className={css.tipNote}>{t('speed.readout.liveNote')}</div>}
         </div>,
         document.body,
       )}

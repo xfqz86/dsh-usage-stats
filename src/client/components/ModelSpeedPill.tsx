@@ -19,13 +19,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { clamp } from '../../utils.ts';
+import { useLiveSpeed } from '../hooks/useLiveSpeed.ts';
 import { type NS } from '../locales.ts';
 import {
   formatRate,
   formatTtft,
   type MetricSummary,
   type SessionPhase,
-  type SpeedSnapshot,
+  type SpeedReading,
 } from '../modelSpeed.ts';
 
 import css from './ModelSpeedPill.module.css';
@@ -37,7 +38,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-conversation/client';
 
 /** 条目注入给读数组件的速度读取钩子。 */
 export interface SpeedInjected {
-  useSpeed: () => SpeedSnapshot
+  useSpeed: () => SpeedReading
 }
 
 /** 读数组件自身需要的属性：注入的速度钩子 + 本命名空间翻译函数。 */
@@ -86,11 +87,14 @@ function cell(summary: MetricSummary | null, format: (value: number) => string, 
 
 /** 模型速度读数与详情卡。 */
 export function ModelSpeedPill({ useSpeed, t }: SpeedPillProps) {
-  const summary = useSpeed();
+  const { snapshot: summary, liveStore } = useSpeed();
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<PanelPosition | null>(null);
   const anchorRef = useRef<HTMLSpanElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  // 只在详情卡展开时订阅进行中调用：收起即退订停表，常驻读数不随流式输出重渲染。
+  const live = useLiveSpeed(open ? liveStore : null);
+  const liveShown = live !== null;
 
   useDismissOnOutsidePointer(anchorRef, open, setOpen, panelRef);
 
@@ -120,7 +124,7 @@ export function ModelSpeedPill({ useSpeed, t }: SpeedPillProps) {
       window.removeEventListener('resize', update);
       window.removeEventListener('scroll', update, true);
     };
-  }, [open, summary]);
+  }, [open, summary, liveShown]);
 
   useEffect(() => {
     if (!open) return;
@@ -188,14 +192,14 @@ export function ModelSpeedPill({ useSpeed, t }: SpeedPillProps) {
               </span>
             )}
           </div>
-          {summary.calls === 0 ? (
+          {summary.calls === 0 && live === null ? (
             <div className={css.empty}>
               {t('speed.panel.empty')}
               <div className={css.emptyHint}>{t('speed.panel.emptyHint')}</div>
             </div>
           ) : (
             <>
-              <SpeedChart samples={summary.samples} t={t} />
+              <SpeedChart samples={summary.samples} live={live} t={t} />
               <table className={css.table}>
                 <thead>
                   <tr>

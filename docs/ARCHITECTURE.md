@@ -150,7 +150,18 @@
 - 历史按页加载：DSH 首次只加载尾部 50 条消息，往上滚才继续分页；条目挂载后在后台调用
   `binding.session.loadOlder()` 逐页读完，读数随每页到达逐步补齐，直到会话顶部。刷新页面后同样
   自动补齐，不依赖用户滚动；关闭设置或切走会话即停止。窗口整体替换/前插时全量重建，追加时增量
-  折叠；流式 chunk 不触发重算，只在调用完成或阶段变化时刷新界面。
+  折叠；已完成口径的折叠只看 durable 事件，流式 chunk 不触发重算，也不进入汇总。
+- 进行中调用（`step/start` 之后、`assistant/message` 或 `step/end` 之前）：详情卡展开时图表
+  末尾出现虚线虚位列；首个 token 到达前，TTFT 点从 0（基线）随已等待时间（`step/start` 到现在）
+  上涨，等待中的点不参与纵轴量程（没有已完成 TTFT 样本时默认 5s，超出则夹在绘图区顶边），首个
+  token 增量到达后固定为实际 TTFT 并纳入纵轴，完成前后位置不变。ATPS 在调用过程中用流式文本
+  估算输出 tokens（CJK 每字 1 token、其余 4 字符 1 token，`usage` chunk 到达后改用其
+  outputTokens）÷ `step/start` 到当前的已用时间，以 0.5s 节拍刷新；读数卡标出「调用中」、
+  等待中 TTFT 的 ≈ 与估算值。实时存储只在有订阅者（详情卡展开）时跟踪窗口里的 transient
+  `assistant/live-chunk` 并起定时器，收起即退订、停表、清空，再展开时从窗口里仍在的 transient 行
+  重放恢复；每个 chunk 只累加计数，不触发渲染。失败 attempt 结算后清零该 attempt 的输出估算，
+  TTFT 沿用 step 的首个 token；调用完成时用 `assistant/message` 的持久化样本替换虚位，取消或
+  会话停跑时虚位消失。虚位与实时估算不进入平均/最近/最小/最大与调用次数。
 - 阶段（生成中/工具调用中/压缩中/压缩完成/空闲）只看 durable 事件与 `binding.session.running`，
   判定器在 `client/modelSpeed.ts`。
 

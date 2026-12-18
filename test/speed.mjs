@@ -4,7 +4,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it, mock } from 'node:test';
 
 import {
   buildChartGeometry,
@@ -13,6 +13,7 @@ import {
   firstTokenTimeOf,
   formatRate,
   formatTtft,
+  LIVE_SPEED_INTERVAL_MS,
   PhaseTracker,
   SpeedFold,
   summarizeEvents,
@@ -70,6 +71,72 @@ function liveChunk(time) {
       time,
       seq: 99,
       data: { attemptId: 'a', turn: 1, step: 1, chunk: { type: 'text-delta', index: 0, text: 'x' } },
+    },
+  };
+}
+
+/** 指定 turn/step/attempt 与 chunk 的 live chunk 条目。 */
+function liveEvent({ turn = 1, step: stepNo = 1, time, chunk, attemptId = 'a' }) {
+  return {
+    type: 'transient',
+    event: {
+      type: 'assistant/live-chunk',
+      time,
+      seq: 99,
+      data: { attemptId, turn, step: stepNo, chunk },
+    },
+  };
+}
+
+/** durable step/end 条目。 */
+function stepEnd(turn, stepNo, time) {
+  return { type: 'event', event: { type: 'step/end', time, data: { turn, step: stepNo } } };
+}
+
+/** 可推送窗口变化与会话 running 的内存事件源，供实时虚位用例驱动。 */
+function speedSource(entries = [], { running = true } = {}) {
+  let snapshot = { entries, hasMore: false, revision: 0, change: { kind: 'replace', entries: [] } };
+  const listeners = new Set();
+  const source = {
+    getSnapshot: () => snapshot,
+    subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+  };
+  let sessionSnapshot = { running };
+  const sessionListeners = new Set();
+  const session = {
+    getSnapshot: () => sessionSnapshot,
+    subscribe(listener) { sessionListeners.add(listener); return () => { sessionListeners.delete(listener); }; },
+  };
+  const setEntries = (next, change) => {
+    snapshot = { entries: next, hasMore: false, revision: snapshot.revision + 1, change };
+    for (const listener of [...listeners]) listener();
+  };
+  return {
+    source,
+    session,
+    append(entry) {
+      setEntries([...snapshot.entries, entry], { kind: 'append', entries: [entry] });
+    },
+    prepend(page) {
+      setEntries([...page, ...snapshot.entries], { kind: 'prepend', entries: page });
+    },
+    replace(next) {
+      setEntries(next, { kind: 'replace', entries: next });
+    },
+    settle(attemptId, entry) {
+      const remaining = snapshot.entries.filter(candidate => (
+        candidate.type !== 'transient' || candidate.event.data.attemptId !== attemptId
+      ));
+      if (entry !== undefined) remaining.push(entry);
+      setEntries(remaining, {
+        kind: 'settle-assistant',
+        attemptId,
+        ...(entry === undefined ? {} : { entry }),
+      });
+    },
+    setRunning(value) {
+      sessionSnapshot = { running: value };
+      for (const listener of [...sessionListeners]) listener();
     },
   };
 }
@@ -314,9 +381,68 @@ describe('buildChartGeometry', () => {
   });
 
   it('空样本与非法尺寸返回空几何', () => {
-    const empty = { bars: [], segments: [], dots: [], hits: [], baseline: 0, midline: 0 };
+    const empty = { bars: [], segments: [], dots: [], hits: [], liveSlot: null, baseline: 0, midline: 0 };
     assert.deepEqual(buildChartGeometry([], 272, 88), empty);
     assert.deepEqual(buildChartGeometry(samples, 0, 88), empty);
+  });
+
+  it('进行中样本追加最后一列并输出整列虚位', () => {
+    const live = {
+      index: 5, time: 4, ttftMs: 200, atps: null, outputTokens: null, totalMs: 800, ttftFixed: false, estimatedTokens: false,
+    };
+    const items = [...samples, live];
+    const geometry = buildChartGeometry(items, 272, 88, { sample: items.length - 1, ttftPending: true });
+    assert.ok(geometry.liveSlot !== null);
+    assert.equal(geometry.liveSlot.sample, 4);
+    assert.equal(geometry.liveSlot.height, geometry.baseline - 7);
+    assert.ok(geometry.liveSlot.x >= 0 && geometry.liveSlot.x + geometry.liveSlot.width <= 272);
+    assert.equal(geometry.bars.length, 3, '尚无 ATPS 时只有虚位没有柱');
+    assert.equal(geometry.dots.length, 4, '等待首个 token 时也画上涨中的 TTFT 点');
+    assert.equal(geometry.dots.at(-1).sample, 4);
+    assert.equal(buildChartGeometry(samples, 272, 88).liveSlot, null);
+    const withValues = buildChartGeometry(
+      [{ ...live, ttftMs: 120, atps: 7, ttftFixed: true }],
+      272,
+      88,
+      { sample: 0, ttftPending: false },
+    );
+    assert.equal(withValues.bars.length, 1);
+    assert.equal(withValues.dots.length, 1);
+    assert.equal(withValues.liveSlot.sample, 0);
+  });
+
+  it('等待期 TTFT 点从 0 一直往上走，首 token 后固定且等待期不推高纵轴上界', () => {
+    const live = (ttftMs, ttftFixed = false) => ({
+      index: 1,
+      time: 0,
+      ttftMs,
+      atps: null,
+      outputTokens: null,
+      totalMs: ttftMs,
+      ttftFixed,
+      estimatedTokens: false,
+    });
+    const pending = ttftMs => buildChartGeometry([live(ttftMs)], 272, 88, { sample: 0, ttftPending: true });
+    const at0 = pending(0);
+    const at1000 = pending(1_000);
+    const at2500 = pending(2_500);
+    const at5000 = pending(5_000);
+    assert.equal(at0.dots[0].cy, at0.baseline, '0ms 时点在基线上');
+    assert.ok(at1000.dots[0].cy < at0.dots[0].cy);
+    assert.ok(at2500.dots[0].cy < at1000.dots[0].cy);
+    assert.ok(at5000.dots[0].cy < at2500.dots[0].cy, '等待期纵轴不追着点走，点持续上升');
+    assert.equal(pending(5_400).dots[0].cy, 7, '超出默认量程后夹在绘图区顶边，不出图');
+    assert.equal(pending(6_000).dots[0].cy, 7);
+
+    const fixed = buildChartGeometry([live(1_200, true)], 272, 88, { sample: 0, ttftPending: false });
+    const settled = buildChartGeometry([live(1_200)], 272, 88);
+    assert.ok(fixed.dots[0].cy > 7);
+    assert.equal(fixed.dots[0].cy, settled.dots[0].cy, '固定、完成使用同一纵轴与位置');
+
+    const done = { index: 1, time: 0, ttftMs: 500, atps: null, outputTokens: null, totalMs: 500 };
+    const withDone = buildChartGeometry([done, live(400)], 272, 88, { sample: 1, ttftPending: true });
+    const withoutLive = buildChartGeometry([done, live(400)], 272, 88);
+    assert.equal(withDone.dots[0].cy, withoutLive.dots[0].cy, '已完成点在等待期位置不变');
   });
 });
 
@@ -367,5 +493,284 @@ describe('speed：历史分页读完', () => {
     const fake = historySession([2, 3], { noProgress: true });
     await drainOlderHistory(fake.session, fake.loaded, () => false);
     assert.equal(fake.calls(), 1);
+  });
+});
+
+describe('speed：进行中调用的实时虚位', () => {
+  it('仅展开订阅时产出虚位；等待中 TTFT 从 0 随节拍上涨，首 token 后固定，输出与 usage 更新', () => {
+    mock.timers.enable({ apis: ['Date', 'setInterval'] });
+    mock.timers.setTime(1_700_000_000_000);
+    const start = Date.now();
+    const src = speedSource([]);
+    const handle = createSpeedStore(src.source, src.session);
+    try {
+      assert.equal(handle.liveStore.getSnapshot(), null, '详情卡未展开（无订阅）时不产出虚位');
+      const seen = [];
+      const unsubscribe = handle.liveStore.subscribe(() => { seen.push(handle.liveStore.getSnapshot()); });
+      try {
+        src.append(step(1, 1, start));
+        const placeholder = seen.at(-1);
+        assert.ok(placeholder !== null, 'step/start 即出现虚位，不等 assistant/message');
+        assert.equal(placeholder.index, 1);
+        assert.equal(placeholder.time, start);
+        assert.equal(placeholder.ttftMs, 0, '刚开始时 TTFT 点从 0 起步');
+        assert.equal(placeholder.ttftFixed, false);
+        assert.equal(placeholder.atps, null);
+        assert.equal(placeholder.outputTokens, null);
+        assert.equal(placeholder.totalMs, 0);
+        assert.equal(placeholder.estimatedTokens, false);
+
+        mock.timers.tick(LIVE_SPEED_INTERVAL_MS);
+        assert.equal(handle.liveStore.getSnapshot().ttftMs, 500, '等待期 TTFT 随已等待时间上涨');
+        assert.equal(handle.liveStore.getSnapshot().ttftFixed, false);
+        assert.equal(handle.liveStore.getSnapshot().atps, null);
+        mock.timers.tick(LIVE_SPEED_INTERVAL_MS);
+        assert.equal(handle.liveStore.getSnapshot().ttftMs, 1_000);
+        assert.equal(handle.liveStore.getSnapshot().totalMs, 1_000);
+
+        src.append(liveEvent({ time: Date.now(), chunk: { type: 'text-delta', index: 0, text: 'hello' } }));
+        assert.equal(handle.liveStore.getSnapshot().ttftMs, 1_000, 'chunk 到达不立刻重渲染，等 0.5s 节拍');
+        assert.equal(handle.liveStore.getSnapshot().ttftFixed, false);
+        mock.timers.tick(LIVE_SPEED_INTERVAL_MS - 1);
+        assert.equal(handle.liveStore.getSnapshot().ttftFixed, false);
+        mock.timers.tick(1);
+        const afterFirst = handle.liveStore.getSnapshot();
+        assert.equal(afterFirst.ttftMs, 1_000, '首个 token 到达后 TTFT 固定在等待值');
+        assert.equal(afterFirst.ttftFixed, true);
+        assert.equal(afterFirst.totalMs, 1_500);
+        assert.equal(afterFirst.outputTokens, 2, '5 个字符按 4 字符 1 token 向上取整');
+        assert.equal(afterFirst.estimatedTokens, true);
+        assert.equal(afterFirst.atps, 2 / 1.5);
+        const renders = seen.length;
+
+        src.append(liveEvent({ time: Date.now(), chunk: { type: 'text-delta', index: 0, text: ' world!!' } }));
+        assert.equal(seen.length, renders, '流式 chunk 只累加计数，不逐条通知');
+        mock.timers.tick(LIVE_SPEED_INTERVAL_MS);
+        const afterMore = handle.liveStore.getSnapshot();
+        assert.equal(afterMore.ttftMs, 1_000, 'TTFT 不随后续 token 变化');
+        assert.equal(afterMore.outputTokens, 4);
+        assert.equal(afterMore.totalMs, 2_000);
+        assert.ok(afterMore.atps > afterFirst.atps);
+
+        src.append(liveEvent({
+          time: Date.now(),
+          chunk: { type: 'usage', usage: { inputTokens: 10, outputTokens: 42 } },
+        }));
+        mock.timers.tick(LIVE_SPEED_INTERVAL_MS);
+        const afterUsage = handle.liveStore.getSnapshot();
+        assert.equal(afterUsage.outputTokens, 42);
+        assert.equal(afterUsage.estimatedTokens, false);
+        assert.equal(afterUsage.ttftMs, 1_000);
+        assert.equal(afterUsage.ttftFixed, true);
+        assert.equal(afterUsage.totalMs, 2_500);
+        assert.equal(afterUsage.atps, 42 / 2.5);
+      } finally {
+        unsubscribe();
+      }
+      assert.equal(handle.liveStore.getSnapshot(), null, '收起退订即清空虚位');
+    } finally {
+      handle.dispose();
+      mock.timers.reset();
+    }
+  });
+
+  it('收起后不逐条跟踪输出，重新展开时从窗口恢复累计，且只按节拍通知', () => {
+    mock.timers.enable({ apis: ['setInterval'] });
+    const start = Date.now() - 1_000;
+    const src = speedSource([]);
+    const handle = createSpeedStore(src.source, src.session);
+    try {
+      src.append(step(1, 1, start));
+      src.append(liveEvent({ time: start + 200, chunk: { type: 'text-delta', index: 0, text: 'abcd' } }));
+      assert.equal(handle.liveStore.getSnapshot(), null, '收起时不产出实时快照');
+      let notifications = 0;
+      const unsubscribe = handle.liveStore.subscribe(() => { notifications += 1; });
+      try {
+        const opened = handle.liveStore.getSnapshot();
+        assert.ok(opened !== null, '展开即从窗口重建进行中虚位');
+        assert.equal(notifications, 1);
+        assert.equal(opened.ttftMs, 200, '展开前已到的首个 token 仍固定 TTFT');
+        assert.equal(opened.outputTokens, 1, '展开时重放已进入窗口的 chunk');
+        mock.timers.tick(LIVE_SPEED_INTERVAL_MS);
+        assert.equal(notifications, 2, '展开时按 0.5s 节拍通知');
+        src.append(liveEvent({ time: start + 400, chunk: { type: 'text-delta', index: 0, text: 'efgh' } }));
+        assert.equal(notifications, 2, 'chunk 到达本身不触发通知');
+      } finally {
+        unsubscribe();
+      }
+      src.append(liveEvent({ time: start + 600, chunk: { type: 'text-delta', index: 0, text: 'ijkl' } }));
+      mock.timers.tick(LIVE_SPEED_INTERVAL_MS * 4);
+      assert.equal(handle.liveStore.getSnapshot(), null, '收起后不保留实时快照');
+      let reopened = null;
+      const stop = handle.liveStore.subscribe(() => { reopened = handle.liveStore.getSnapshot(); });
+      try {
+        reopened ??= handle.liveStore.getSnapshot();
+        assert.ok(reopened !== null);
+        assert.equal(reopened.outputTokens, 3, '重新展开时补上收起期间收到的 chunk');
+        assert.equal(reopened.ttftMs, 200);
+        mock.timers.tick(LIVE_SPEED_INTERVAL_MS);
+      } finally {
+        stop();
+      }
+    } finally {
+      handle.dispose();
+      mock.timers.reset();
+    }
+  });
+
+  it('会话停跑或 step/end 取消时撤掉虚位并停止定时器', () => {
+    mock.timers.enable({ apis: ['setInterval'] });
+    const start = Date.now() - 500;
+    const src = speedSource([]);
+    const handle = createSpeedStore(src.source, src.session);
+    try {
+      src.append(step(1, 1, start));
+      let notifications = 0;
+      const unsubscribe = handle.liveStore.subscribe(() => { notifications += 1; });
+      try {
+        assert.ok(handle.liveStore.getSnapshot() !== null);
+        src.append(liveEvent({ time: start + 100, chunk: { type: 'text-delta', index: 0, text: 'hi' } }));
+        mock.timers.tick(LIVE_SPEED_INTERVAL_MS);
+        assert.equal(handle.liveStore.getSnapshot().ttftMs, 100);
+        const before = notifications;
+        src.setRunning(false);
+        assert.equal(handle.liveStore.getSnapshot(), null, '会话停跑隐藏虚位');
+        mock.timers.tick(LIVE_SPEED_INTERVAL_MS * 3);
+        assert.equal(notifications, before + 1, '撤掉后不再有节拍通知');
+        src.setRunning(true);
+        assert.ok(handle.liveStore.getSnapshot() !== null, '重新运行且 step 未结束时恢复虚位');
+        assert.equal(handle.liveStore.getSnapshot().ttftMs, 100);
+        src.append(stepEnd(1, 1, Date.now()));
+        assert.equal(handle.liveStore.getSnapshot(), null, 'step/end 取消时虚位消失');
+        const afterCancel = notifications;
+        mock.timers.tick(LIVE_SPEED_INTERVAL_MS * 3);
+        assert.equal(notifications, afterCancel, '取消后定时器已停');
+      } finally {
+        unsubscribe();
+      }
+    } finally {
+      handle.dispose();
+      mock.timers.reset();
+    }
+  });
+
+  it('失败 attempt 结算后清零输出估算，TTFT 沿用 step 首个 token；完成后替换为实际样本', () => {
+    mock.timers.enable({ apis: ['setInterval'] });
+    const start = Date.now() - 2_000;
+    const src = speedSource([]);
+    const handle = createSpeedStore(src.source, src.session);
+    try {
+      src.append(step(1, 1, start));
+      const unsubscribe = handle.liveStore.subscribe(() => {});
+      try {
+        src.append(liveEvent({ time: start + 200, chunk: { type: 'text-delta', index: 0, text: 'abcd' }, attemptId: 'a' }));
+        mock.timers.tick(LIVE_SPEED_INTERVAL_MS);
+        assert.equal(handle.liveStore.getSnapshot().ttftMs, 200);
+        assert.equal(handle.liveStore.getSnapshot().outputTokens, 1);
+
+        src.settle('a', attempt({ first: start + 200, time: start + 500 }));
+        const afterFailed = handle.liveStore.getSnapshot();
+        assert.ok(afterFailed !== null);
+        assert.equal(afterFailed.ttftMs, 200);
+        assert.equal(afterFailed.outputTokens, null, '失败 attempt 的输出不再计入实时估算');
+        assert.equal(afterFailed.atps, null);
+
+        src.append(liveEvent({
+          time: start + 900,
+          chunk: { type: 'text-delta', index: 0, text: 'more text' },
+          attemptId: 'b',
+        }));
+        mock.timers.tick(LIVE_SPEED_INTERVAL_MS);
+        const second = handle.liveStore.getSnapshot();
+        assert.equal(second.ttftMs, 200, '第二次 attempt 的首 token 不改变 TTFT');
+        assert.equal(second.outputTokens, 3, '只累计新 attempt 的 9 个字符');
+        assert.equal(second.estimatedTokens, true);
+
+        const done = message({ time: start + 1_600, first: start + 950, output: 30 });
+        src.settle('b', done);
+        assert.equal(handle.liveStore.getSnapshot(), null, '完成后虚位消失');
+        const summary = handle.store.getSnapshot();
+        assert.equal(summary.calls, 1);
+        const sample = summary.samples[0];
+        assert.equal(sample.ttftMs, 200, '最终口径取 durable attempt 的首 token');
+        assert.equal(sample.totalMs, 1_600);
+        assert.equal(sample.atps, 30 / 1.6);
+        const settledAt = handle.liveStore.getSnapshot();
+        mock.timers.tick(LIVE_SPEED_INTERVAL_MS * 3);
+        assert.equal(handle.liveStore.getSnapshot(), settledAt, '完成后不再有节拍更新');
+      } finally {
+        unsubscribe();
+      }
+    } finally {
+      handle.dispose();
+      mock.timers.reset();
+    }
+  });
+
+  it('历史前插保留当前累计，窗口替换按新窗口重建虚位', () => {
+    mock.timers.enable({ apis: ['setInterval'] });
+    const start = Date.now() - 1_000;
+    const src = speedSource([]);
+    const handle = createSpeedStore(src.source, src.session);
+    try {
+      src.append(step(2, 1, start));
+      src.append(liveEvent({
+        turn: 2,
+        time: start + 100,
+        chunk: { type: 'text-delta', index: 0, text: 'abcd' },
+      }));
+      const unsubscribe = handle.liveStore.subscribe(() => {});
+      try {
+        assert.equal(handle.liveStore.getSnapshot().index, 1);
+        assert.equal(handle.liveStore.getSnapshot().outputTokens, 1);
+        src.prepend([
+          step(1, 1, 0),
+          message({ time: 1_000, first: 100, output: 10 }),
+        ]);
+        const afterPrepend = handle.liveStore.getSnapshot();
+        assert.ok(afterPrepend !== null);
+        assert.equal(afterPrepend.index, 2, '前插历史后编号随已完成调用数增加');
+        assert.equal(afterPrepend.outputTokens, 1, '前插历史不重扫、不丢当前累计');
+        assert.equal(afterPrepend.ttftMs, 100);
+
+        src.replace([
+          step(2, 1, start - 500),
+          liveEvent({
+            turn: 2,
+            time: start - 300,
+            chunk: { type: 'text-delta', index: 0, text: 'xyz' },
+          }),
+        ]);
+        const afterReplace = handle.liveStore.getSnapshot();
+        assert.ok(afterReplace !== null);
+        assert.equal(afterReplace.index, 1);
+        assert.equal(afterReplace.time, start - 500);
+        assert.equal(afterReplace.ttftMs, 200);
+        assert.equal(afterReplace.outputTokens, 1);
+
+        src.replace([step(1, 1, 0), message({ time: 1_000, first: 100, output: 10 })]);
+        assert.equal(handle.liveStore.getSnapshot(), null);
+      } finally {
+        unsubscribe();
+      }
+    } finally {
+      handle.dispose();
+      mock.timers.reset();
+    }
+  });
+
+  it('pendingStep 跟踪：step/end、turn/end 与 assistant/message 会关闭，attempt 补首 token', () => {
+    const fold = new SpeedFold([step(2, 1, 0)]);
+    assert.deepEqual(fold.pendingStep, { key: '2:1', turn: 2, step: 1, startTime: 0, firstTokenTime: null });
+    fold.appendEntry(attempt({ turn: 2, step: 1, first: 250, time: 300 }));
+    assert.equal(fold.pendingStep.firstTokenTime, 250);
+    fold.appendEntry({ type: 'event', event: { type: 'turn/end', time: 400, data: { turn: 2, reason: 'completed' } } });
+    assert.equal(fold.pendingStep, null);
+    fold.appendEntry(step(2, 2, 500));
+    fold.appendEntry(stepEnd(2, 2, 600));
+    assert.equal(fold.pendingStep, null);
+    fold.appendEntry(step(2, 3, 700));
+    fold.appendEntry(message({ turn: 2, step: 3, time: 900, first: 750, output: 1 }));
+    assert.equal(fold.pendingStep, null);
   });
 });
