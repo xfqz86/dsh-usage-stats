@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-19
+
 ### 功能
 
 - **会话面板显示模型速度图表**：在支持会话面板的 dsh 上，设置 Tab 的「会话」组新增「在会话面板显示模型速度图表」开关（默认开启）；开启后会话面板「环境」之后出现「模型速度」分栏，标题尾部显示当前阶段与调用次数，正文以 TTFT 折线 + ATPS 柱状图展示每次调用（最多最近 50 次，进行中的调用实时占位，悬停任意一列看读数）。分栏贴右停靠，悬停读数卡优先在分栏左侧展开；旧版 dsh 没有会话面板时不提供该开关与分栏
@@ -261,7 +263,8 @@
 - 首次启动自动统计全部历史会话，之后实时增量，重启不丢数据
 - OpenCode Go 额度：滚动 5 小时 / 本周 / 本月三档剩余额度，偏好支持总开关与抓取间隔
 
-[Unreleased]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.6.0...v0.6.1
