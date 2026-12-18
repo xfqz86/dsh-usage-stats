@@ -179,8 +179,10 @@
   | `goEnabled` / `deepseekEnabled` / `zaiEnabled` | `true` | 关闭即**不再轮询**对应额度 / 余额，侧边栏与模态窗均不显示；该行的侧边栏展示与抓取间隔不可改 |
   | `showGoInSidebar` / `showDeepSeekInSidebar` / `showZaiInSidebar` | `true` | 只门控侧边栏底部芯片（含宽列与 rail），模态窗内详情仍可见 |
   | `goFetchMinutes` / `deepseekFetchMinutes` / `zaiFetchMinutes` | `5` | 抓取间隔，作为对应请求的 `intervalMinutes`，服务端据此调整 TTL |
-  | `showSessionId` | `true` | 会话标题右侧 session-id 徽标开关：关闭后 `conversation.session.header.utilities` 的徽标 entry 不渲染 |
+  | `showSessionId` | `true` | 会话 ID 显示总开关：关闭后标题栏 `conversation.session.header.utilities` 的徽标与会话面板环境行均不渲染 |
+  | `sessionIdPlacement` | `'header'` | 会话 ID 显示位置：`header` 为标题栏徽标（默认），`panel` 为会话面板「环境」分组的行（`conversation.session.panel.environment.row`）；仅 `panel` 生效，其余值经 `normalizeSessionIdPlacement` 回退 `header`。基座未声明该插槽（旧版 dsh 或未加载会话面板）时不可选、也不渲染面板行，`panel` 配置回落标题栏 |
   | `modelSpeedEnabled` | `true` | 输入区状态行的模型速度读数开关，门控与口径见 `docs/ARCHITECTURE.md` §7 |
+  | `modelSpeedPanelEnabled` | `true` | 会话面板「模型速度」分栏（`conversation.session.panel.section`，id `dsh-usage-stats-model-speed`，order 50）的开关，分栏内容、空态与悬停读数卡见 `docs/ARCHITECTURE.md` §7；基座未声明会话面板插槽时不显示该开关，也不渲染分栏 |
   | `sessionSoundEnabled` | `true` | 会话声音总开关：六类场景按下面的声音与音量播放，机制见 `docs/ARCHITECTURE.md` §8 |
   | `sessionSoundIgnoreSubagent` | `false` | 子代理通道总静音：打开后子代理六类场景一律不响 |
   | `sessionSound{Completion,Approval,Question,PlanReview,GoalBlocked,Failure}Sound` | 琶音 / 叮咚 / 叮咚 / 叮咚 / 风铃 / 铃铛 | 主 Agent 六类场景的声音 |

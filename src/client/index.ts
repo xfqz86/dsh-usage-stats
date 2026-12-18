@@ -1,5 +1,6 @@
 /**
- * 用量统计的浏览器端入口：侧边栏底部动作（今日统计角标 + 模态窗详情）、会话标题旁的 session-id 徽标与输入区状态行的模型速度读数。
+ * 用量统计的浏览器端入口：侧边栏底部动作（今日统计角标 + 模态窗详情）、会话标题旁的 session-id 徽标、
+ * 会话面板「环境」分组的 session-id 行与「模型速度」分栏、输入区状态行的模型速度读数。
  *
  * 样式双轨交付见 docs/ARCHITECTURE.md §6，两类偏好存储见 AGENTS.md §8。
  */
@@ -9,13 +10,16 @@ import { createElement } from 'react';
 import { USAGE_SETTINGS_NAMESPACE } from '../utils.ts';
 
 import { SessionIdBadge } from './components/SessionIdBadge.tsx';
+import { SessionIdPanelRow } from './components/SessionIdPanelRow.tsx';
 import { installLegacyStyles } from './legacyStyles.ts';
 import { NS, zh, en } from './locales.ts';
 import { mountUsageStatsRemote } from './remote.ts';
+import { markSessionPanelAvailable } from './sessionPanelSupport.ts';
 import { attachSessionSound } from './sessionSoundMonitor.ts';
 import { attachUsageSettings, detachUsageSettings, migrateLegacySettings } from './settings.ts';
 import { attachViewPrefs } from './viewPrefs.ts';
 import { createSpeedInjection, ModelSpeedDock } from './views/ModelSpeedDock.tsx';
+import { MODEL_SPEED_SECTION_ID, ModelSpeedPanelActions, ModelSpeedPanelSection } from './views/ModelSpeedPanelSection.tsx';
 import { UsageStatsFooter } from './views/UsageStatsFooter.tsx';
 
 import type { UsageSettings } from '../types.ts';
@@ -26,6 +30,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-conversation/client';
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client';
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client';
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client';
+import type {} from '@deepseek-ai/dsh-client-ui-session-panel/client';
 import type {} from '@deepseek-ai/dsh-client-ui-slots';
 
 /** 必需服务，为 cordis fiber inject：configForms 提供偏好设置的跨端存储，sessions 提供会话事件窗口。 */
@@ -53,6 +58,8 @@ export async function apply(ctx: ClientContext): Promise<void> {
   void migrateLegacySettings(settingsForm).catch(() => { /* 迁移失败：保持服务端取值 */ });
 
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'dsh-usage-stats: 文案字典');
+  // 分栏标题的 label thunk 读取当前语言；bind 返回的 t 随语言切换更新，不用重新注册分栏。
+  const t = ctx.locale.bind(NS);
 
   if (ctx.slots === undefined) return;
 
@@ -82,4 +89,41 @@ export async function apply(ctx: ClientContext): Promise<void> {
     locale: NS,
     order: -20,
   }, (props) => createElement(SessionIdBadge, props)));
+
+  // 会话面板「环境」分组里的会话 ID 行：新基座由 ui-session-panel 声明该插槽，声明生效才注册并标记能力
+  // （设置页据此提供「会话面板」选项）；旧基座没有该插槽，inject 只保持等待、不报错。
+  // 行排序取 10：在基座项目行（0）之后、forge 的 checkout/local changes 行（20/30）之前。
+  ctx.slots.inject('conversation.session.panel.environment.row', () => {
+    const releaseSupport = markSessionPanelAvailable();
+    const disposeRow = ctx.slots.register({
+      name: 'conversation.session.panel.environment.row',
+      id: 'dsh-usage-stats-session-id',
+      locale: NS,
+      order: 10,
+    }, (props) => createElement(SessionIdPanelRow, props));
+    return () => {
+      disposeRow();
+      releaseSupport();
+    };
+  });
+
+  // 会话面板「模型速度」分栏：静态 session 分栏，与「环境」的会话 ID 行同由 ui-session-panel 声明。
+  // 顺序取 50：在内置「环境」（0）之后、forge 的「变更请求」（100）之前；用户拖动后的顺序由基座记忆。
+  // 分栏正文与标题尾部（阶段胶囊 + 调用次数）按同一个偏好门控（默认开启）；旧基座没有该插槽，
+  // inject 只保持等待，设置页也不显示对应开关。
+  ctx.slots.inject('conversation.session.panel.section', () => ctx.slots.register({
+    name: 'conversation.session.panel.section',
+    id: MODEL_SPEED_SECTION_ID,
+    order: 50,
+    label: () => t('speed.panel.title'),
+    locale: NS,
+    inject: speed.inject,
+  }, (props) => createElement(ModelSpeedPanelSection, props)));
+
+  ctx.slots.inject('conversation.session.panel.section.actions', () => ctx.slots.register({
+    name: 'conversation.session.panel.section.actions',
+    key: MODEL_SPEED_SECTION_ID,
+    locale: NS,
+    inject: speed.inject,
+  }, (props) => createElement(ModelSpeedPanelActions, props)));
 }

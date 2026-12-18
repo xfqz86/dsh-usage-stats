@@ -119,6 +119,16 @@
   border-top: 1px solid var(--dsw-alias-border-l1);
 }
 
+/* 行内右侧是分段控件而非整行可点的开关：去掉手型与点击暗示。 */
+.settingRowControl {
+  cursor: default;
+}
+
+/* 会话 ID 显示位置：两个选项等宽，不参与左侧文案压缩。 */
+.sessionIdPlacement {
+  flex: none;
+}
+
 .settingText {
   display: flex;
   flex-direction: column;

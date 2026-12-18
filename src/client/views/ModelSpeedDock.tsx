@@ -11,7 +11,7 @@ import { useCallback, useLayoutEffect, useState, useSyncExternalStore } from 're
 
 import { ModelSpeedPill, type SpeedEntryProps, type SpeedInjected } from '../components/ModelSpeedPill.tsx';
 import { useUsageSettingsView } from '../hooks/useUsageSettings.ts';
-import { createSpeedStore, drainOlderHistory, EMPTY_SPEED_SNAPSHOT, type SpeedSnapshot, type SpeedStore, type SpeedStoreHandle } from '../modelSpeed.ts';
+import { createSpeedStore, drainOlderHistory, EMPTY_SPEED_SNAPSHOT, type SpeedReading, type SpeedStoreHandle } from '../modelSpeed.ts';
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
@@ -35,8 +35,8 @@ export interface SpeedInjection {
 export function createSpeedInjection(ctx: ClientContext): SpeedInjection {
   const inject = (sessionId: SessionId): SpeedInjected => {
     // 钩子在条目注册时建一次：组件只拿稳定的 useSpeed，不再碰 ctx。
-    const useSpeed = (): SpeedSnapshot => {
-      const [store, setStore] = useState<SpeedStore | null>(null);
+    const useSpeed = (): SpeedReading => {
+      const [reading, setReading] = useState<SpeedStoreHandle | null>(null);
       // 不在 render 期建 store（订阅是副作用）：布局阶段建；binding 暂不可用时订阅
       // sessions.list，等它出现后再建，避免整个会话永久停在 “—”。
       useLayoutEffect(() => {
@@ -50,7 +50,7 @@ export function createSpeedInjection(ctx: ClientContext): SpeedInjection {
           const binding = ctx.sessions.binding(sessionId);
           if (binding === undefined) return false;
           handle = createSpeedStore(binding.eventSource, binding.session);
-          setStore(handle.store);
+          setReading(handle);
           // DSH 首次只加载尾部 50 条消息，往上滚才继续分页；这里在后台把历史读完，
           // 让读数覆盖整条会话（每页到达都会触发 store 全量重算）。
           const session = binding.session;
@@ -87,9 +87,10 @@ export function createSpeedInjection(ctx: ClientContext): SpeedInjection {
       }, [sessionId]);
       // 按 store 身份缓存订阅函数与取快照函数：uSES 每次渲染都会比较引用，直接传方法
       // 引用会触发无意义的重订阅（也命中 unbound-method 规则）。
-      const subscribe = useCallback((listener: () => void) => (store === null ? NOOP_SUBSCRIBE() : store.subscribe(listener)), [store]);
-      const getSnapshot = useCallback(() => (store === null ? EMPTY_SPEED_SNAPSHOT : store.getSnapshot()), [store]);
-      return useSyncExternalStore(subscribe, getSnapshot);
+      const subscribe = useCallback((listener: () => void) => (reading === null ? NOOP_SUBSCRIBE() : reading.store.subscribe(listener)), [reading]);
+      const getSnapshot = useCallback(() => (reading === null ? EMPTY_SPEED_SNAPSHOT : reading.store.getSnapshot()), [reading]);
+      const snapshot = useSyncExternalStore(subscribe, getSnapshot);
+      return { snapshot, liveStore: reading === null ? null : reading.liveStore };
     };
     return { useSpeed };
   };

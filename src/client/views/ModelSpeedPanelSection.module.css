@@ -1,0 +1,39 @@
+/* 会话面板「模型速度」分栏：正文图表与标题尾部（阶段胶囊 + 调用次数）。
+   字体、文字色与胶囊观感与输入区详情卡同一套 token；分栏标题与折叠/拖动手柄由会话面板绘制。 */
+
+/* 正文与面板分栏标题行（padding 0 6px）左右对齐；图表高度跟随面板宽度等比缩放。 */
+.chart {
+  padding: 2px 6px 2px;
+  min-width: 0;
+}
+
+/* 标题尾部：read-only 的两段读数，放不下时被面板的 actions 容器裁切。 */
+.actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 阶段胶囊：与输入区详情卡同一个底色、内边距与文字层级。 */
+.phase {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-secondary);
+  font-weight: 400;
+}
+
+.calls {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+}

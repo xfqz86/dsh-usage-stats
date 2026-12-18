@@ -15,7 +15,7 @@
  *   - fork 继承前缀：inheritedCountOf/inheritedPrefixOf/liveEventsOf；
  *   - 手写严格贡献：方法表、收发合法拒非法、信封成功/错误分支（含模型明细与单日明细）；
  *   - 命名空间句柄：经 get 取、不暂存 ctx.remote；
- *   - 偏好设置：归一化与夹取（含模型速度开关与徽标开关）、路径写入只带显式字段、表单视图引用稳定、解绑带表单身份
+ *   - 偏好设置：归一化与夹取（含模型速度开关、徽标开关与显示位置）、路径写入只带显式字段、表单视图引用稳定、解绑带表单身份
  *     （热重载不误清新表单）、不可用或只读时不发注定被拒的写入、旧 localStorage 迁移
  *     （等表单落定、成功写入才删旧键、不可用时保留）；配置串编解码（与独立 Base64 实现互通、
  *     容错与逐码失败语义、解码归一化、改动字段清单）与整份替换写入（默认值字段 unset、
@@ -78,6 +78,11 @@ import {
   viewPrefsSnapshot,
 } from '../src/client/viewPrefs.ts';
 import { installLegacyStyles, supportsModuleStyles } from '../src/client/legacyStyles.ts';
+import {
+  markSessionPanelAvailable,
+  sessionPanelAvailable,
+  subscribeSessionPanelAvailable,
+} from '../src/client/sessionPanelSupport.ts';
 import { diffSessionSounds } from '../src/client/soundEvents.ts';
 import { SESSION_SOUND_FAILURE_QUIET_MS } from '../src/client/sessionSoundMonitor.ts';
 import { SESSION_SOUND_DEDUP_MS, SessionSoundGate } from '../src/client/sessionSound.ts';
@@ -159,6 +164,7 @@ import {
   isCompleteRedirect,
   isNewerVersion,
   normalizeModelRedirects,
+  normalizeSessionIdPlacement,
   normalizeUsageSettings,
   parseJsonLine,
   round1,
@@ -1756,12 +1762,32 @@ describe('偏好设置：归一化与写入操作', () => {
     assert.deepEqual(settingOps({ showSessionId: false }), [{ op: 'set', path: ['showSessionId'], value: false }]);
   });
 
+  it('会话 ID 显示位置默认标题栏，只认 panel，其余坏值回落标题栏', () => {
+    assert.equal(USAGE_SETTINGS_DEFAULTS.sessionIdPlacement, 'header');
+    assert.equal(normalizeUsageSettings({}).sessionIdPlacement, 'header');
+    assert.equal(normalizeUsageSettings({ sessionIdPlacement: 'panel' }).sessionIdPlacement, 'panel');
+    assert.equal(normalizeUsageSettings({ sessionIdPlacement: 'top' }).sessionIdPlacement, 'header');
+    assert.equal(normalizeUsageSettings({ sessionIdPlacement: 1 }).sessionIdPlacement, 'header');
+    assert.equal(normalizeSessionIdPlacement('panel'), 'panel');
+    assert.equal(normalizeSessionIdPlacement(undefined), 'header');
+    assert.deepEqual(settingOps({ sessionIdPlacement: 'panel' }), [{ op: 'set', path: ['sessionIdPlacement'], value: 'panel' }]);
+  });
+
   it('输入区模型速度开关默认开启，非布尔回退默认', () => {
     assert.equal(USAGE_SETTINGS_DEFAULTS.modelSpeedEnabled, true);
     assert.equal(normalizeUsageSettings({}).modelSpeedEnabled, true);
     assert.equal(normalizeUsageSettings({ modelSpeedEnabled: false }).modelSpeedEnabled, false);
     assert.equal(normalizeUsageSettings({ modelSpeedEnabled: 'no' }).modelSpeedEnabled, true);
     assert.deepEqual(settingOps({ modelSpeedEnabled: false }), [{ op: 'set', path: ['modelSpeedEnabled'], value: false }]);
+  });
+
+  it('会话面板模型速度图表开关默认开启，非布尔回退默认', () => {
+    assert.equal(USAGE_SETTINGS_DEFAULTS.modelSpeedPanelEnabled, true);
+    assert.equal(normalizeUsageSettings({}).modelSpeedPanelEnabled, true);
+    assert.equal(normalizeUsageSettings({ modelSpeedPanelEnabled: true }).modelSpeedPanelEnabled, true);
+    assert.equal(normalizeUsageSettings({ modelSpeedPanelEnabled: false }).modelSpeedPanelEnabled, false);
+    assert.equal(normalizeUsageSettings({ modelSpeedPanelEnabled: 'yes' }).modelSpeedPanelEnabled, true);
+    assert.deepEqual(settingOps({ modelSpeedPanelEnabled: false }), [{ op: 'set', path: ['modelSpeedPanelEnabled'], value: false }]);
   });
 
   it('会话声音默认开启，六类场景各有默认音色，子代理默认全静音', () => {
@@ -3045,5 +3071,26 @@ describe('旧版样式兜底：按 shell 能力决定是否自注入', () => {
     assert.equal(supportsModuleStyles({}), false);
     assert.equal(supportsModuleStyles({ subscribeModules() {} }), false);
     assert.equal(supportsModuleStyles({ subscribeModules() {}, activeRecords() {} }), true);
+  });
+});
+
+describe('会话面板能力探测', () => {
+  it('插槽声明后可用并通知订阅者，撤销后恢复；旧标记的撤销不影响新标记', () => {
+    assert.equal(sessionPanelAvailable(), false);
+    const events = [];
+    const unsubscribe = subscribeSessionPanelAvailable(() => { events.push(sessionPanelAvailable()); });
+    const firstRelease = markSessionPanelAvailable();
+    assert.equal(sessionPanelAvailable(), true);
+    assert.deepEqual(events, [true]);
+    const secondRelease = markSessionPanelAvailable();
+    assert.equal(events.length, 2);
+    firstRelease();
+    assert.equal(sessionPanelAvailable(), true);
+    secondRelease();
+    assert.equal(sessionPanelAvailable(), false);
+    assert.deepEqual(events, [true, true, false]);
+    unsubscribe();
+    firstRelease();
+    assert.equal(sessionPanelAvailable(), false);
   });
 });

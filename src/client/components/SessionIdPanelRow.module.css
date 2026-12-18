@@ -1,0 +1,17 @@
+/* 会话面板「环境」分组的会话 ID 行：沿用会话面板官方的单行行骨架与菜单列规则
+   （data-session-panel-row / body / icon / content / menu），这里只补等宽 ID 的
+   省略与聚焦轮廓；行高、间距、悬停底色、行尾复制按钮的尺寸/显隐全部由会话面板
+   自身样式表负责，不另造一套外观。 */
+
+.id {
+  display: block;
+  overflow: hidden;
+  font-family: var(--ds-font-family-code);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.id:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 1px;
+}

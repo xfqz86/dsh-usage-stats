@@ -21,6 +21,16 @@
   stroke-width: 0.5;
 }
 
+/* 进行中调用的整列虚位：虚线预留最后一列，ATPS 柱出现后仍作为其槽位轮廓。 */
+.liveSlot {
+  fill: var(--dsw-alias-state-success-primary);
+  fill-opacity: 0.14;
+  stroke: var(--dsw-alias-state-success-primary);
+  stroke-opacity: 0.7;
+  stroke-width: 0.9;
+  stroke-dasharray: 2 1.5;
+}
+
 .bar {
   fill: var(--dsw-alias-state-success-primary);
   opacity: 0.32;
@@ -28,6 +38,10 @@
 
 .bar[data-last='true'] {
   opacity: 0.7;
+}
+
+.bar[data-live='true'] {
+  opacity: 0.55;
 }
 
 .bar[data-active='true'] {
@@ -51,6 +65,11 @@
 
 .dot[data-last='true'] {
   fill: var(--dsw-alias-state-business-primary);
+}
+
+.dot[data-live='true'] {
+  fill: var(--dsw-alias-bg-layer-1);
+  stroke-dasharray: 2 1.2;
 }
 
 .dot[data-active='true'] {
@@ -95,6 +114,27 @@
 .tipTime {
   color: var(--dsw-alias-label-tertiary);
   font-weight: 400;
+}
+
+.tipLive {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 400;
+}
+
+.tipNote {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 10px;
+  line-height: 14px;
+  white-space: normal;
 }
 
 .tipRow {
