@@ -36,13 +36,15 @@ export function soundFileKey(channel: SessionSoundChannel, event: SessionSoundEv
 }
 
 /**
- * 会话状态服务：新基座（0.2.3 起）由 `ui-session-status` 作为 `uiSession.sessionStatus` 提供，
- * 0.2.2 及更老的基座把它直接挂在 `uiSession` 上。两种形态都按可选服务读取，缺席时声音只跟随列表。
+ * 会话状态服务：0.4.0-alpha.1 起由 `ui-session-status` 作为 `uiSession:sessionStatus` 提供，
+ * 0.2.3–0.3.x 用点号键 `uiSession.sessionStatus`，0.2.2 及更老直接挂在 `uiSession` 上。
+ * 各形态都按可选服务读取，缺席时声音只跟随列表。
  * @param ctx - 浏览器端插件上下文。
  * @returns 状态观察源，或老宿主上的缺席。
  */
-function sessionStatusOf(ctx: ClientContext): UiSessionService['sessionStatus'] | undefined {
-  return ctx.get('uiSession.sessionStatus')
+export function sessionStatusOf(ctx: ClientContext): UiSessionService['sessionStatus'] | undefined {
+  return (ctx.get('uiSession:sessionStatus') as UiSessionService['sessionStatus'] | undefined)
+    ?? (ctx.get('uiSession.sessionStatus') as UiSessionService['sessionStatus'] | undefined)
     ?? (ctx.get('uiSession') as UiSessionService | undefined)?.sessionStatus;
 }
 

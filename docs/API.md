@@ -9,7 +9,7 @@
 - 命名空间 `usageStats`，12 个一元（一问一答，非流式）方法：
   `snapshot/modelDetail/dateDetail/sessionDetail/rebuild/clear/seal/goQuota/deepseekBalance/zaiQuota/checkUpdate/upgrade`；
   `rebuild`/`clear`/`seal` 无请求参数（贡献里 `parameters: []`），其余九个各带一个具名必填 `request`。
-- 调用经 `ctx.get('remote.usageStats')`（本仓库 `usageStatsRemote()` 封装，每次实时解析）；线路是
+- 调用经 `ctx.get('remote:usageStats')`（0.4.0-alpha.1 起 Cordis 关联服务键用 `:`；旧基座的 `remote.usageStats` 由本仓库 `usageStatsRemote()` 回退，每次实时解析）；线路是
   客户端 Connection 的 RPC `POST /api/usageStats/<方法>`，请求体
   `{ type:'client-request', rpcId, method, payload:{ args } }`，信任与认证由网关载体统一处理
   （Host/Origin 围栏 + 浏览器会话 cookie），本插件不注册 HTTP 路由。
