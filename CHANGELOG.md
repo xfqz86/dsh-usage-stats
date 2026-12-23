@@ -6,6 +6,12 @@
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-24
+
+### 修复
+
+- **dsh 0.4.0-alpha.1 上装不上、插件不加载**：上一版不支持 0.4.x，在 0.4.0-alpha.1 上会被判为版本不兼容而无法加载；这一版兼容范围扩到 0.4.x（含 0.4.0 全部预览版），安装后用量面板、设置与会话提示音正常，旧版 dsh 照常
+
 ## [0.7.2] - 2026-12-19
 
 ### 功能
@@ -263,7 +269,8 @@
 - 首次启动自动统计全部历史会话，之后实时增量，重启不丢数据
 - OpenCode Go 额度：滚动 5 小时 / 本周 / 本月三档剩余额度，偏好支持总开关与抓取间隔
 
-[Unreleased]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.7.2...HEAD
+[Unreleased]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.7.3...HEAD
+[0.7.3]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.6.1...v0.7.0

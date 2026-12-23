@@ -14,7 +14,7 @@
  *   - logs 行解析（坏行跳过不断流）；rawlog 代次识别与多帧 zstd（真实规模、明文、截断尾帧、坏帧）；
  *   - fork 继承前缀：inheritedCountOf/inheritedPrefixOf/liveEventsOf；
  *   - 手写严格贡献：方法表、收发合法拒非法、信封成功/错误分支（含模型明细与单日明细）；
- *   - 命名空间句柄：经 get 取、不暂存 ctx.remote；
+ *   - 命名空间句柄：经 get 取（冒号键优先、旧基座点号键回退）、不暂存 ctx.remote；
  *   - 偏好设置：归一化与夹取（含模型速度开关、徽标开关与显示位置）、路径写入只带显式字段、表单视图引用稳定、解绑带表单身份
  *     （热重载不误清新表单）、不可用或只读时不发注定被拒的写入、旧 localStorage 迁移
  *     （等表单落定、成功写入才删旧键、不可用时保留）；配置串编解码（与独立 Base64 实现互通、
@@ -84,7 +84,7 @@ import {
   subscribeSessionPanelAvailable,
 } from '../src/client/sessionPanelSupport.ts';
 import { diffSessionSounds } from '../src/client/soundEvents.ts';
-import { SESSION_SOUND_FAILURE_QUIET_MS } from '../src/client/sessionSoundMonitor.ts';
+import { SESSION_SOUND_FAILURE_QUIET_MS, sessionStatusOf } from '../src/client/sessionSoundMonitor.ts';
 import { SESSION_SOUND_DEDUP_MS, SessionSoundGate } from '../src/client/sessionSound.ts';
 import { mountUsageStatsRemote, usageStatsRemote } from '../src/client/remote.ts';
 import { createStore, inheritedCountOf, inheritedPrefixOf, liveEventsOf } from '../src/host/store.ts';
@@ -748,11 +748,24 @@ describe('remote句柄：经 get 取命名空间服务', () => {
     let alive = false;
     const fakeCtx = {
       remote: { $mount: async () => { alive = true; return async () => { alive = false; }; } },
-      get: (key) => (alive && key === 'remote.usageStats' ? ns : undefined),
+      get: (key) => (alive && key === 'remote:usageStats' ? ns : undefined),
     };
     assert.throws(() => usageStatsRemote(), /not mounted yet/);
     const dispose = await mountUsageStatsRemote(fakeCtx);
     // 若实现改回暂存 ctx.remote 再读 .usageStats，这里拿到的是 undefined。
+    assert.equal(usageStatsRemote(), ns);
+    await dispose();
+    assert.throws(() => usageStatsRemote(), /not mounted yet/);
+  });
+
+  it('旧基座的 remote.usageStats 键仍可回退读取', async () => {
+    const ns = { snapshot: async () => ({ ok: true, value: {} }) };
+    let alive = false;
+    const fakeCtx = {
+      remote: { $mount: async () => { alive = true; return async () => { alive = false; }; } },
+      get: (key) => (alive && key === 'remote.usageStats' ? ns : undefined),
+    };
+    const dispose = await mountUsageStatsRemote(fakeCtx);
     assert.equal(usageStatsRemote(), ns);
     await dispose();
     assert.throws(() => usageStatsRemote(), /not mounted yet/);
@@ -1919,6 +1932,27 @@ describe('偏好设置：归一化与写入操作', () => {
     assert.equal(gate.isQuiet('b', 1_010), true);
     // 失败后的完成音抑制窗口必须长于去重窗口，否则失败回合结束时会补一声
     assert.ok(SESSION_SOUND_FAILURE_QUIET_MS > SESSION_SOUND_DEDUP_MS);
+  });
+
+  it('会话状态服务键：冒号键优先，旧基座依次回退点号键与 uiSession 属性', () => {
+    const make = (tag) => ({ tag, getSnapshot: () => new Map() });
+    const colon = make('colon');
+    const dotted = make('dotted');
+    const legacy = make('legacy');
+    // 0.4.0-alpha.1 起：uiSession:sessionStatus
+    assert.equal(sessionStatusOf({
+      get: (key) => ({ 'uiSession:sessionStatus': colon, 'uiSession.sessionStatus': dotted, uiSession: { sessionStatus: legacy } })[key],
+    }), colon);
+    // 0.2.3–0.3.x：点号键（新键缺席）
+    assert.equal(sessionStatusOf({
+      get: (key) => ({ 'uiSession.sessionStatus': dotted, uiSession: { sessionStatus: legacy } })[key],
+    }), dotted);
+    // 0.2.2 及更老：uiSession 上的属性
+    assert.equal(sessionStatusOf({
+      get: (key) => ({ uiSession: { sessionStatus: legacy } })[key],
+    }), legacy);
+    // 全部缺席（未装 ui-session-status 的旧基座）
+    assert.equal(sessionStatusOf({ get: () => undefined }), undefined);
   });
 
   it('间隔夹到下限、小数取整，非有限值回退默认', () => {    assert.equal(normalizeUsageSettings({ goFetchMinutes: 1 }).goFetchMinutes, GO_FETCH_MIN_MINUTES);
