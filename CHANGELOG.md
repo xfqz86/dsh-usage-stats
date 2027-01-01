@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.7.4] - 2027-01-02
+
 ### 功能
 
 - **会话面板模型速度图例显示平均值与指标说明**：图例在 TTFT、ATPS 后直接显示本会话平均值（如 TTFT 1.24s、ATPS 52.3 tok/s）；鼠标移上或键盘聚焦图例项，气泡显示指标含义与平均、最近、最小、最大四项读数。输入区详情卡保持原有的表格展示
@@ -273,7 +275,8 @@
 - 首次启动自动统计全部历史会话，之后实时增量，重启不丢数据
 - OpenCode Go 额度：滚动 5 小时 / 本周 / 本月三档剩余额度，偏好支持总开关与抓取间隔
 
-[Unreleased]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.7.3...HEAD
+[Unreleased]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.7.4...HEAD
+[0.7.4]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.7.3...v0.7.4
 [0.7.3]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/xfqz86/dsh-usage-stats/compare/v0.7.0...v0.7.1
