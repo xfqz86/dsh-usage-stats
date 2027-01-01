@@ -6,6 +6,9 @@
  * 最多展示最近 50 次；鼠标移到任意一列上，浮出的读数卡固定在图表所在卡片外侧（详情卡或
  * 会话面板，不压住图形）显示该次调用的完整数据：默认先试右侧，会话面板贴右停靠时用
  * tipSide='left' 先试左侧，避免读数卡溢出视口。
+ *
+ * 传入整会话汇总时（会话面板分栏），图例在指标名后直接跟平均值，悬停或键盘聚焦图例项显示
+ * 指标含义与平均/最近/最小/最大；不传时（输入区详情卡）图例只作色标，四项读数已在卡内表格里。
  */
 
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -13,9 +16,18 @@ import { createPortal } from 'react-dom';
 
 import { clamp } from '../../utils.ts';
 import { type NS } from '../locales.ts';
-import { buildChartGeometry, formatRate, formatTtft, type LiveSpeedSample, type SpeedSample } from '../modelSpeed.ts';
+import {
+  buildChartGeometry,
+  formatRate,
+  formatTtft,
+  type LiveSpeedSample,
+  type MetricSummary,
+  type SpeedSample,
+} from '../modelSpeed.ts';
 
 import css from './SpeedChart.module.css';
+import { Tooltip } from './Tooltip.tsx';
+import shared from './UsageStatsCommon.module.css';
 
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots';
 
@@ -40,6 +52,12 @@ function formatCallTime(time: number): string {
   return `${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
+/** 图例的整会话汇总：平均值跟在指标名后，气泡里列出含义与平均/最近/最小/最大。 */
+export interface SpeedChartStats {
+  ttft: MetricSummary | null
+  atps: MetricSummary | null
+}
+
 /** 图表的组件属性。 */
 export interface SpeedChartProps {
   /** 当前会话的全部已完成调用样本（按时间顺序）。 */
@@ -50,6 +68,8 @@ export interface SpeedChartProps {
   t: TranslateNS<typeof NS>
   /** 读数卡优先展开的一侧：auto 先右后左（详情卡居中），left 先左后右（会话面板贴右停靠）。 */
   tipSide?: 'auto' | 'left'
+  /** 整会话速度汇总；传入时图例显示平均值并带悬停说明，不传时图例只作色标。 */
+  stats?: SpeedChartStats
 }
 
 /** 读数卡上的一行。 */
@@ -69,8 +89,75 @@ interface TipPosition {
   top: number
 }
 
+/** 指标在整会话汇总里的一个读数；没有有效样本时为破折号。 */
+function summaryValue(
+  kind: 'ttft' | 'atps',
+  summary: MetricSummary | null,
+  pick: 'average' | 'last' | 'min' | 'max',
+): string {
+  if (summary === null) return '—';
+  return kind === 'ttft' ? formatTtft(summary[pick]) : `${formatRate(summary[pick])} tok/s`;
+}
+
+/** 图例气泡里的一行读数。 */
+function LegendTipRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className={shared.tipListRow}>
+      <span className={shared.tipListKey}>{label}</span>
+      <span className={shared.tipListVal}>{value}</span>
+    </div>
+  );
+}
+
+/** 图例项气泡：指标含义 + 平均/最近/最小/最大（整个会话口径）。 */
+function legendTipContent(kind: 'ttft' | 'atps', stats: SpeedChartStats, t: TranslateNS<typeof NS>) {
+  const summary = stats[kind];
+  return (
+    <div className={shared.tipPanel}>
+      <div className={shared.tipHeader}>{t(kind === 'ttft' ? 'speed.chart.ttft' : 'speed.chart.atps')}</div>
+      <div className={css.legendTipMeaning}>{t(kind === 'ttft' ? 'speed.help.ttft' : 'speed.help.atps')}</div>
+      <div className={shared.tipList}>
+        <LegendTipRow label={t('speed.panel.average')} value={summaryValue(kind, summary, 'average')} />
+        <LegendTipRow label={t('speed.panel.last')} value={summaryValue(kind, summary, 'last')} />
+        <LegendTipRow label={t('speed.panel.min')} value={summaryValue(kind, summary, 'min')} />
+        <LegendTipRow label={t('speed.panel.max')} value={summaryValue(kind, summary, 'max')} />
+      </div>
+    </div>
+  );
+}
+
+/** 图例的一项：色标 + 指标名；有整会话汇总时再跟平均值，并支持悬停/键盘聚焦查看说明气泡。 */
+function LegendMetric({
+  kind, label, stats, t,
+}: {
+  kind: 'ttft' | 'atps'
+  label: string
+  stats: SpeedChartStats | undefined
+  t: TranslateNS<typeof NS>
+}) {
+  const item = (
+    <span
+      className={css.legendItem}
+      data-interactive={stats === undefined ? undefined : 'true'}
+      tabIndex={stats === undefined ? undefined : 0}
+    >
+      <span className={kind === 'ttft' ? css.swatchLine : css.swatchBar} aria-hidden />
+      {label}
+      {stats !== undefined && (
+        <span className={css.legendAverage}>{summaryValue(kind, stats[kind], 'average')}</span>
+      )}
+    </span>
+  );
+  if (stats === undefined) return item;
+  return (
+    <Tooltip content={() => legendTipContent(kind, stats, t)} side="top">
+      {item}
+    </Tooltip>
+  );
+}
+
 /** ATPS 柱 + TTFT 折线，悬停时在图表所在卡片（详情卡或会话面板）外侧显示该次调用的读数卡。 */
-export function SpeedChart({ samples, live, t, tipSide = 'auto' }: SpeedChartProps) {
+export function SpeedChart({ samples, live, t, tipSide = 'auto', stats }: SpeedChartProps) {
   const recent = useMemo(() => {
     const items: readonly (SpeedSample | LiveSpeedSample)[] = live === null ? samples : [...samples, live];
     return items.slice(-MAX_CHART_SAMPLES);
@@ -221,14 +308,8 @@ export function SpeedChart({ samples, live, t, tipSide = 'auto' }: SpeedChartPro
       </div>
       <div className={css.legend}>
         <span className={css.legendItems}>
-          <span className={css.legendItem}>
-            <span className={css.swatchLine} aria-hidden />
-            {t('speed.chart.ttft')}
-          </span>
-          <span className={css.legendItem}>
-            <span className={css.swatchBar} aria-hidden />
-            {t('speed.chart.atps')}
-          </span>
+          <LegendMetric kind="ttft" label={t('speed.chart.ttft')} stats={stats} t={t} />
+          <LegendMetric kind="atps" label={t('speed.chart.atps')} stats={stats} t={t} />
         </span>
         {samples.length + (live === null ? 0 : 1) > MAX_CHART_SAMPLES && (
           <span className={css.recent}>{t('speed.chart.recent', { count: MAX_CHART_SAMPLES })}</span>

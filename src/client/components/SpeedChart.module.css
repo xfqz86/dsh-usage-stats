@@ -174,9 +174,11 @@
 
 .legend {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  row-gap: 2px;
   margin-top: 3px;
   color: var(--dsw-alias-label-tertiary);
   font-size: var(--dsw-font-xxxs-11-font-size);
@@ -185,14 +187,44 @@
 
 .legendItems {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+  row-gap: 2px;
 }
 
 .legendItem {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+}
+
+/* 带说明气泡的图例项（会话面板分栏）：悬停与键盘聚焦时提亮指标名。 */
+.legendItem[data-interactive='true']:hover,
+.legendItem[data-interactive='true']:focus-visible {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.legendItem:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+  border-radius: var(--dsw-radius-xs);
+}
+
+/* 指标名后的整会话平均值：次级文字色 + 等宽数字，与指标名形成层级。 */
+.legendAverage {
+  color: var(--dsw-alias-label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 图例说明气泡里的指标含义：与 UsageStatsCommon 的 tip* 卡片配套，靠白色透明度分层。 */
+.legendTipMeaning {
+  max-width: 220px;
+  margin-bottom: 6px;
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  line-height: 15px;
+  opacity: 0.68;
+  white-space: normal;
 }
 
 .swatchBar {
