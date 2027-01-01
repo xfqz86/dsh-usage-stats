@@ -4,7 +4,8 @@
  *
  * 分栏标题由插槽 label 提供（模型速度），正文不再重复标题；没有已完成样本且无进行中调用时
  * 正文返回空，由会话面板按空分栏隐藏整节。图表复用 SpeedChart，悬停读数卡优先向左展开
- * （会话面板贴右停靠，向右会溢出视口）。
+ * （会话面板贴右停靠，向右会溢出视口）；同时传入整会话汇总，图例在指标名后显示平均值、
+ * 悬停或聚焦图例项看指标含义与平均/最近/最小/最大。
  */
 
 import { SpeedChart } from '../components/SpeedChart.tsx';
@@ -45,7 +46,13 @@ function ModelSpeedPanelChart({ useSpeed, t }: PanelSpeedProps) {
   if (summary.calls === 0 && live === null) return null;
   return (
     <div className={css.chart} data-model-speed-section="">
-      <SpeedChart samples={summary.samples} live={live} t={t} tipSide="left" />
+      <SpeedChart
+        samples={summary.samples}
+        live={live}
+        t={t}
+        tipSide="left"
+        stats={{ ttft: summary.ttft, atps: summary.atps }}
+      />
     </div>
   );
 }
